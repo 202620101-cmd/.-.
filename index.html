@@ -1,0 +1,2863 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>나의 플래너</title>
+
+    <!-- PWA 및 모바일 앱 설치 메타 태그 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="플래너">
+    <meta name="theme-color" content="#1e293b">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Pretendard 폰트 로드 -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <!-- Font Awesome 아이콘 로드 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        // 페이지 렌더링 직전 저장된 테마 색상과 다크 모드를 즉시 적용해 깜빡임 방지
+        (function () {
+            try {
+                const raw = localStorage.getItem('planner_app_data_v1');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed.darkMode) {
+                        document.documentElement.classList.add('dark');
+                    }
+                    const colorMap = {
+                        red: { c50: '#fef2f2', c100: '#fee2e2', c200: '#fecaca', c300: '#fca5a5', c400: '#f87171', c500: '#ef4444', c600: '#dc2626', c700: '#b91c1c', c800: '#991b1b', c900: '#7f1d1d', from: '#ef4444', to: '#b91c1c', darkBg: 'rgba(239, 68, 68, 0.22)', darkText: '#fca5a5' },
+                        orange: { c50: '#fff7ed', c100: '#ffedd5', c200: '#fed7aa', c300: '#fdba74', c400: '#fb923c', c500: '#f97316', c600: '#ea580c', c700: '#c2410c', c800: '#9a3412', c900: '#7c2d12', from: '#f97316', to: '#c2410c', darkBg: 'rgba(249, 115, 22, 0.22)', darkText: '#fdba74' },
+                        yellow: { c50: '#fefce8', c100: '#fef9c3', c200: '#fef08a', c300: '#fde047', c400: '#facc15', c500: '#eab308', c600: '#ca8a04', c700: '#a16207', c800: '#854d0e', c900: '#713f12', from: '#f59e0b', to: '#b45309', darkBg: 'rgba(234, 179, 8, 0.22)', darkText: '#fde047' },
+                        green: { c50: '#ecfdf5', c100: '#d1fae5', c200: '#a7f3d0', c300: '#6ee7b7', c400: '#34d399', c500: '#10b981', c600: '#059669', c700: '#047857', c800: '#065f46', c900: '#064e3b', from: '#10b981', to: '#047857', darkBg: 'rgba(16, 185, 129, 0.22)', darkText: '#6ee7b7' },
+                        blue: { c50: '#f0f4ff', c100: '#e0e9ff', c200: '#c7d6fe', c300: '#a5b4fc', c400: '#818cf8', c500: '#6366f1', c600: '#4f46e5', c700: '#4338ca', c800: '#3730a3', c900: '#312e81', from: '#4f46e5', to: '#4338ca', darkBg: 'rgba(79, 70, 229, 0.22)', darkText: '#a5b4fc' },
+                        purple: { c50: '#f5f3ff', c100: '#ede9fe', c200: '#ddd6fe', c300: '#c4b5fd', c400: '#a78bfa', c500: '#8b5cf6', c600: '#7c3aed', c700: '#6d28d9', c800: '#5b21b6', c900: '#4c1d95', from: '#8b5cf6', to: '#6d28d9', darkBg: 'rgba(139, 92, 246, 0.22)', darkText: '#c4b5fd' },
+                        pink: { c50: '#fdf2f8', c100: '#fce7f3', c200: '#fbcfe8', c300: '#f9a8d4', c400: '#f472b6', c500: '#ec4899', c600: '#db2777', c700: '#be185d', c800: '#9d174d', c900: '#831843', from: '#ec4899', to: '#be185d', darkBg: 'rgba(236, 72, 153, 0.22)', darkText: '#f9a8d4' },
+                        brown: { c50: '#fdf8f6', c100: '#f2e8e5', c200: '#eaddd7', c300: '#d6ccc2', c400: '#b08968', c500: '#a16207', c600: '#854d0e', c700: '#713f12', c800: '#5c330e', c900: '#451a03', from: '#92400e', to: '#451a03', darkBg: 'rgba(180, 83, 9, 0.25)', darkText: '#fcd34d' },
+                        black: { c50: '#f8fafc', c100: '#f1f5f9', c200: '#e2e8f0', c300: '#cbd5e1', c400: '#94a3b8', c500: '#334155', c600: '#1e293b', c700: '#0f172a', c800: '#0f172a', c900: '#020617', from: '#334155', to: '#0f172a', darkBg: 'rgba(148, 163, 184, 0.2)', darkText: '#e2e8f0' }
+                    };
+                    const t = colorMap[parsed.themeColor];
+                    if (t) {
+                        const root = document.documentElement;
+                        root.style.setProperty('--brand-50', t.c50);
+                        root.style.setProperty('--brand-100', t.c100);
+                        root.style.setProperty('--brand-200', t.c200);
+                        root.style.setProperty('--brand-300', t.c300);
+                        root.style.setProperty('--brand-400', t.c400);
+                        root.style.setProperty('--brand-500', t.c500);
+                        root.style.setProperty('--brand-600', t.c600);
+                        root.style.setProperty('--brand-700', t.c700);
+                        root.style.setProperty('--brand-800', t.c800);
+                        root.style.setProperty('--brand-900', t.c900);
+                        root.style.setProperty('--banner-from', t.from);
+                        root.style.setProperty('--banner-to', t.to);
+                        root.style.setProperty('--brand-dark-bg', t.darkBg);
+                        root.style.setProperty('--brand-dark-text', t.darkText);
+                    }
+                }
+            } catch (e) {}
+        })();
+
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: 'var(--brand-50, #f8fafc)',
+                            100: 'var(--brand-100, #f1f5f9)',
+                            200: 'var(--brand-200, #e2e8f0)',
+                            300: 'var(--brand-300, #cbd5e1)',
+                            400: 'var(--brand-400, #94a3b8)',
+                            500: 'var(--brand-500, #334155)',
+                            600: 'var(--brand-600, #1e293b)',
+                            700: 'var(--brand-700, #0f172a)',
+                            800: 'var(--brand-800, #0f172a)',
+                            900: 'var(--brand-900, #020617)',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --brand-50: #f8fafc;
+            --brand-100: #f1f5f9;
+            --brand-200: #e2e8f0;
+            --brand-300: #cbd5e1;
+            --brand-400: #94a3b8;
+            --brand-500: #334155;
+            --brand-600: #1e293b;
+            --brand-700: #0f172a;
+            --brand-800: #0f172a;
+            --brand-900: #020617;
+            --banner-from: #334155;
+            --banner-to: #0f172a;
+            --brand-dark-bg: rgba(148, 163, 184, 0.2);
+            --brand-dark-text: #e2e8f0;
+        }
+        .theme-banner-bg {
+            background: linear-gradient(135deg, var(--banner-from), var(--banner-to)) !important;
+        }
+        input[type="checkbox"] {
+            accent-color: var(--brand-600);
+        }
+        /* 다크 모드 전역 테마 오버라이드 (모든 카드, 입력창, 달력, 모달 대응) */
+        html.dark body {
+            background-color: #0b1120 !important;
+            color: #e2e8f0 !important;
+        }
+        html.dark header,
+        html.dark nav#mobile-nav {
+            background-color: rgba(15, 23, 42, 0.95) !important;
+            border-color: #1e293b !important;
+        }
+        html.dark .bg-white {
+            background-color: #131c31 !important;
+        }
+        html.dark .bg-slate-50,
+        html.dark .bg-slate-50\/90,
+        html.dark .bg-slate-50\/80,
+        html.dark .bg-slate-50\/70 {
+            background-color: #0f172a !important;
+        }
+        html.dark .bg-slate-100,
+        html.dark .bg-slate-100\/80 {
+            background-color: #1e293b !important;
+        }
+        html.dark .hover\:bg-slate-50:hover,
+        html.dark .hover\:bg-slate-100:hover,
+        html.dark .hover\:bg-slate-200:hover,
+        html.dark .hover\:bg-slate-200\/80:hover,
+        html.dark .hover\:bg-white\/80:hover {
+            background-color: #26334d !important;
+        }
+        html.dark .border-slate-100,
+        html.dark .border-slate-200,
+        html.dark .border-slate-200\/80,
+        html.dark .border-slate-200\/70,
+        html.dark .border-slate-300 {
+            border-color: #25334d !important;
+        }
+        html.dark .text-slate-900,
+        html.dark .text-slate-800 {
+            color: #f1f5f9 !important;
+        }
+        html.dark .text-slate-700 {
+            color: #cbd5e1 !important;
+        }
+        html.dark .text-slate-600,
+        html.dark .text-slate-500 {
+            color: #94a3b8 !important;
+        }
+        html.dark .text-slate-400 {
+            color: #64748b !important;
+        }
+        /* 파스텔 카드 배경 다크 톤 보정 */
+        html.dark .bg-brand-50 {
+            background-color: var(--brand-dark-bg) !important;
+        }
+        html.dark .border-brand-100,
+        html.dark .border-brand-200,
+        html.dark .border-brand-300,
+        html.dark .border-brand-400 {
+            border-color: var(--brand-400) !important;
+        }
+        html.dark .text-brand-900,
+        html.dark .text-brand-800,
+        html.dark .text-brand-700,
+        html.dark .text-brand-600 {
+            color: var(--brand-dark-text) !important;
+        }
+        html.dark .bg-indigo-50,
+        html.dark .bg-indigo-50\/70,
+        html.dark .bg-indigo-50\/40 {
+            background-color: rgba(99, 102, 241, 0.16) !important;
+        }
+        html.dark .border-indigo-100,
+        html.dark .border-indigo-200\/70 {
+            border-color: rgba(99, 102, 241, 0.3) !important;
+        }
+        html.dark .text-indigo-700,
+        html.dark .text-indigo-600 {
+            color: #a5b4fc !important;
+        }
+        html.dark .bg-emerald-50,
+        html.dark .bg-emerald-50\/80,
+        html.dark .bg-emerald-50\/70,
+        html.dark .bg-emerald-50\/60,
+        html.dark .bg-emerald-50\/40,
+        html.dark .bg-emerald-50\/20 {
+            background-color: rgba(16, 185, 129, 0.15) !important;
+        }
+        html.dark .border-emerald-100,
+        html.dark .border-emerald-200,
+        html.dark .border-emerald-200\/70,
+        html.dark .border-emerald-200\/60 {
+            border-color: rgba(16, 185, 129, 0.3) !important;
+        }
+        html.dark .text-emerald-950,
+        html.dark .text-emerald-800,
+        html.dark .text-emerald-700,
+        html.dark .text-emerald-600 {
+            color: #6ee7b7 !important;
+        }
+        html.dark .bg-rose-50,
+        html.dark .bg-rose-50\/80,
+        html.dark .bg-rose-50\/40,
+        html.dark .bg-rose-50\/25 {
+            background-color: rgba(244, 63, 94, 0.15) !important;
+        }
+        html.dark .border-rose-100,
+        html.dark .border-rose-200,
+        html.dark .border-rose-200\/60 {
+            border-color: rgba(244, 63, 94, 0.3) !important;
+        }
+        html.dark .text-rose-700,
+        html.dark .text-rose-600 {
+            color: #fda4af !important;
+        }
+        html.dark .bg-amber-50,
+        html.dark .bg-amber-50\/70,
+        html.dark .bg-amber-50\/50,
+        html.dark .bg-amber-50\/30 {
+            background-color: rgba(245, 158, 11, 0.15) !important;
+        }
+        html.dark .border-amber-100,
+        html.dark .border-amber-200\/70,
+        html.dark .border-amber-200\/60 {
+            border-color: rgba(245, 158, 11, 0.3) !important;
+        }
+        html.dark .text-amber-900,
+        html.dark .text-amber-800,
+        html.dark .text-amber-700,
+        html.dark .text-amber-600 {
+            color: #fcd34d !important;
+        }
+        html.dark .bg-purple-50 {
+            background-color: rgba(168, 85, 247, 0.18) !important;
+        }
+        html.dark .text-purple-700 {
+            color: #d8b4fe !important;
+        }
+        html.dark input,
+        html.dark textarea {
+            color: #f1f5f9 !important;
+            color-scheme: dark;
+        }
+        html.dark input::placeholder,
+        html.dark textarea::placeholder {
+            color: #64748b !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-50/90 text-slate-800 min-h-screen flex flex-col font-sans antialiased pb-24 md:pb-10 select-none sm:select-auto">
+
+    <!-- 상단 헤더 & 데스크톱 7개 탭 네비게이션 -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-20">
+        <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+            <!-- 로고 -->
+            <button onclick="switchTab('home')" class="flex items-center space-x-2 text-left focus:outline-none group shrink-0">
+                <div class="w-9 h-9 rounded-xl flex items-center justify-center overflow-hidden shadow-xs group-hover:scale-105 transition">
+                    <svg viewBox="0 0 512 512" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="512" height="512" rx="116" fill="#171717"/>
+                        <!-- 좌측 스프링 바인더 5개 -->
+                        <path d="M0 112 H112 A22 22 0 0 1 112 156 H0 Z" fill="#ffffff"/>
+                        <path d="M0 173 H112 A22 22 0 0 1 112 217 H0 Z" fill="#ffffff"/>
+                        <path d="M0 234 H112 A22 22 0 0 1 112 278 H0 Z" fill="#ffffff"/>
+                        <path d="M0 295 H112 A22 22 0 0 1 112 339 H0 Z" fill="#ffffff"/>
+                        <path d="M0 356 H112 A22 22 0 0 1 112 400 H0 Z" fill="#ffffff"/>
+                        <!-- 우측 인덱스 탭 3개 -->
+                        <rect x="446" y="138" width="76" height="68" rx="14" fill="#ffffff"/>
+                        <rect x="446" y="218" width="76" height="68" rx="14" fill="#ffffff"/>
+                        <rect x="446" y="298" width="76" height="68" rx="14" fill="#ffffff"/>
+                        <!-- 중앙 대각선 연필 -->
+                        <g transform="translate(262, 260) rotate(42)">
+                            <rect x="-32" y="-128" width="64" height="34" rx="14" fill="#ffffff"/>
+                            <path d="M-32 -80 H32 V72 L0 128 L-32 72 Z" fill="#ffffff"/>
+                        </g>
+                    </svg>
+                </div>
+                <span class="text-base sm:text-lg font-extrabold tracking-tight text-slate-800">플래너</span>
+            </button>
+
+            <!-- 데스크톱 탭 메뉴 (5개) -->
+            <nav class="hidden lg:flex items-center space-x-1 bg-slate-100/80 p-1 rounded-xl" id="desktop-nav">
+                <button onclick="switchTab('home')" data-tab="home" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center space-x-1">
+                    <span>🏠 홈</span>
+                </button>
+                <button onclick="switchTab('routines')" data-tab="routines" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center space-x-1">
+                    <span>🔄 루틴</span>
+                </button>
+                <button onclick="switchTab('calendar')" data-tab="calendar" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center space-x-1">
+                    <span>📅 캘린더 & 일기</span>
+                </button>
+                <button onclick="switchTab('culture')" data-tab="culture" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center space-x-1">
+                    <span>🎯 버킷 & 독후감</span>
+                </button>
+                <button onclick="switchTab('memos')" data-tab="memos" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center space-x-1">
+                    <span>📝 메모장</span>
+                </button>
+            </nav>
+
+            <!-- 우측 유틸리티 버튼: 앱 설치 안내 & 설정 -->
+            <div class="flex items-center space-x-1.5 shrink-0">
+                <button onclick="openInstallModal()" class="px-3 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-bold transition flex items-center space-x-1.5">
+                    <span>📲</span>
+                    <span>앱 설치 안내</span>
+                </button>
+                <button onclick="openDataModal()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-bold transition flex items-center space-x-1.5" title="화면 테마 및 데이터 관리">
+                    <span>⚙️</span>
+                    <span class="hidden sm:inline">설정</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 모바일/태블릿 하단 고정 네비게이션 바 (5개 탭) -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 grid grid-cols-5 items-center h-16 px-0.5 shadow-[0_-4px_12px_rgba(0,0,0,0.03)]" id="mobile-nav">
+        <button onclick="switchTab('home')" data-tab="home" class="mobile-nav-btn flex flex-col items-center justify-center w-full h-full space-y-1 text-[10px] font-semibold transition">
+            <span class="text-sm leading-none">🏠</span>
+            <span>홈</span>
+        </button>
+        <button onclick="switchTab('routines')" data-tab="routines" class="mobile-nav-btn flex flex-col items-center justify-center w-full h-full space-y-1 text-[10px] font-semibold transition">
+            <span class="text-sm leading-none">🔄</span>
+            <span>루틴</span>
+        </button>
+        <button onclick="switchTab('calendar')" data-tab="calendar" class="mobile-nav-btn flex flex-col items-center justify-center w-full h-full space-y-1 text-[10px] font-semibold transition">
+            <span class="text-sm leading-none">📅</span>
+            <span>캘린더·일기</span>
+        </button>
+        <button onclick="switchTab('culture')" data-tab="culture" class="mobile-nav-btn flex flex-col items-center justify-center w-full h-full space-y-1 text-[10px] font-semibold transition">
+            <span class="text-sm leading-none">🎯</span>
+            <span>버킷·독후감</span>
+        </button>
+        <button onclick="switchTab('memos')" data-tab="memos" class="mobile-nav-btn flex flex-col items-center justify-center w-full h-full space-y-1 text-[10px] font-semibold transition">
+            <span class="text-sm leading-none">📝</span>
+            <span>메모장</span>
+        </button>
+    </nav>
+
+    <!-- 메인 뷰 컨테이너 -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+        <!-- =========================================================
+             VIEW 1: 🏠 홈 (대시보드)
+        ========================================================== -->
+        <div id="view-home" class="tab-view space-y-6">
+            <!-- 오늘 날짜 & 달성률 배너 -->
+            <div class="theme-banner-bg rounded-3xl p-6 sm:p-8 text-white shadow-md relative overflow-hidden transition-colors duration-300">
+                <div class="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                        <p id="home-today-date" class="text-brand-100 text-sm sm:text-base font-medium mb-1">2026년 12월 14일 (월요일)</p>
+                        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">나만의 하루 이야기를 채워보세요 ✨</h1>
+                    </div>
+                    <div class="bg-white/15 backdrop-blur-xs rounded-2xl px-5 py-3 text-center shrink-0">
+                        <span class="text-xs text-brand-100 block mb-0.5">오늘 루틴 달성률</span>
+                        <span id="home-progress-text" class="text-2xl sm:text-3xl font-black">0%</span>
+                    </div>
+                </div>
+                <div class="absolute -right-8 -bottom-10 w-40 h-40 bg-white/10 rounded-full pointer-events-none"></div>
+            </div>
+
+            <!-- 홈 2단 카드 영역 -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+                <!-- 좌측(7칸): 오늘의 루틴 + 버킷 & 컬처 현황 -->
+                <div class="md:col-span-7 flex flex-col space-y-6">
+                    <!-- 오늘의 루틴 카드 -->
+                    <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs flex-1 flex flex-col">
+                        <div class="flex items-center justify-between mb-3">
+                            <h2 class="text-lg font-bold text-slate-800 flex items-center">
+                                <span class="mr-2">✅</span> 오늘의 루틴
+                            </h2>
+                            <button onclick="switchTab('routines')" class="text-xs font-bold text-brand-600 hover:text-brand-700 bg-brand-50 px-3 py-1.5 rounded-full transition">
+                                + 루틴 추가
+                            </button>
+                        </div>
+
+                        <!-- 게이지 바 -->
+                        <div class="w-full bg-slate-100 rounded-full h-2.5 mb-5 overflow-hidden">
+                            <div id="home-progress-bar" class="bg-brand-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+
+                        <!-- 오늘 루틴 리스트 -->
+                        <div id="home-routine-list" class="space-y-2.5 flex-1"></div>
+                    </div>
+
+                    <!-- 버킷 & 독후감 달성 요약 카드 -->
+                    <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-lg font-bold text-slate-800 flex items-center">
+                                <span class="mr-2">🎯</span> 버킷 & 독후감 현황
+                            </h2>
+                            <button onclick="switchTab('culture')" class="text-xs font-bold text-brand-600 hover:text-brand-700 bg-brand-50 px-3 py-1.5 rounded-full transition">
+                                보드 열기 →
+                            </button>
+                        </div>
+                        <div id="home-culture-summary" class="grid grid-cols-3 gap-3"></div>
+                    </div>
+                </div>
+
+                <!-- 우측(5칸): 오늘의 기분 & 일기 + 최근 독후감 & 메모 -->
+                <div class="md:col-span-5 flex flex-col space-y-6">
+                    <!-- 오늘의 기분 & 일기 카드 -->
+                    <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs">
+                        <div class="flex items-center justify-between mb-3">
+                            <h2 class="text-lg font-bold text-slate-800 flex items-center">
+                                <span class="mr-2">📔</span> 오늘의 기분 & 일기
+                            </h2>
+                            <button onclick="openDiaryForDate(todayStr)" class="text-xs font-bold text-brand-600 hover:text-brand-700 bg-brand-50 px-3 py-1.5 rounded-full transition">
+                                일기 쓰기
+                            </button>
+                        </div>
+
+                        <!-- 5종 기분 빠른 선택 -->
+                        <div id="home-mood-selector" class="grid grid-cols-5 gap-2 bg-slate-50 p-2 rounded-2xl mb-3"></div>
+
+                        <!-- 오늘 일기 미리보기 -->
+                        <div id="home-diary-preview" onclick="openDiaryForDate(todayStr)" class="p-3.5 rounded-2xl bg-brand-50/60 hover:bg-brand-50 border border-brand-200/70 cursor-pointer transition"></div>
+                    </div>
+
+                    <!-- 최근 독후감 & 메모 요약 카드 -->
+                    <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs flex-1 flex flex-col">
+                        <div class="flex items-center justify-between mb-3">
+                            <h2 class="text-lg font-bold text-slate-800 flex items-center">
+                                <span class="mr-2">📖</span> 최근 독후감 & 메모
+                            </h2>
+                            <div class="flex items-center space-x-1.5">
+                                <button onclick="openBookReportsSection()" class="text-xs font-bold text-brand-700 hover:text-brand-800 bg-brand-50 px-2.5 py-1.5 rounded-full transition">
+                                    독후감
+                                </button>
+                                <button onclick="switchTab('memos')" class="text-xs font-bold text-brand-700 hover:text-brand-800 bg-brand-50 px-2.5 py-1.5 rounded-full transition">
+                                    메모장
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="home-memo-preview" class="space-y-2.5 flex-1"></div>
+
+                        <div class="mt-4 grid grid-cols-2 gap-2">
+                            <button onclick="createNewBookReportAndGo()" class="py-2.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition shadow-2xs flex items-center justify-center space-x-1.5">
+                                <i class="fa-solid fa-book-open"></i>
+                                <span>+ 새 독후감</span>
+                            </button>
+                            <button onclick="createNewMemoAndGo()" class="py-2.5 rounded-2xl bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200/80 text-xs font-bold transition flex items-center justify-center space-x-1.5">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                                <span>+ 새 메모</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- =========================================================
+             VIEW 5: 🎯 버킷 & 독후감 (통합 보드)
+        ========================================================== -->
+        <div id="view-culture" class="tab-view hidden space-y-8">
+            <!-- 상단 헤더 배너 -->
+            <div class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-7 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-extrabold text-slate-800 flex items-center space-x-2">
+                        <span>🎯 버킷 & 독후감 보드</span>
+                    </h1>
+                    <p class="text-sm text-slate-500 mt-1">버킷리스트, 읽을 책, 볼 영화를 관리하고 아래에서 바로 독후감까지 기록하세요.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <div id="culture-total-badge" class="bg-brand-50 text-brand-700 px-4 py-2.5 rounded-2xl text-xs font-extrabold text-center">
+                        전체 달성 0 / 0개
+                    </div>
+                    <button type="button" onclick="scrollToBookReportSection()" class="bg-brand-600 hover:bg-brand-700 text-white px-4 py-2.5 rounded-2xl text-xs font-extrabold transition shadow-2xs flex items-center space-x-1">
+                        <span>📖</span>
+                        <span>독후감 영역으로 ↓</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 상단 섹션: 3단 그리드 보드 (✨ 버킷리스트 / 📚 읽을 책 / 🎬 볼 영화) -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- 1) ✨ 버킷리스트 -->
+                <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs flex flex-col">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-lg font-extrabold text-slate-800 flex items-center space-x-1.5">
+                            <span>✨</span>
+                            <span>버킷리스트</span>
+                        </h2>
+                        <span id="count-bucket" class="text-xs font-extrabold text-brand-600 bg-brand-50 px-2.5 py-1 rounded-full">0/0</span>
+                    </div>
+
+                    <form onsubmit="addCultureItem(event, 'bucket')" class="flex gap-2 mb-4">
+                        <input type="text" id="input-bucket" required
+                            class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white transition"
+                            placeholder="이루고 싶은 목표를 적어보세요...">
+                        <button type="submit" class="bg-brand-600 hover:bg-brand-700 text-white px-3.5 py-2.5 rounded-xl text-xs font-bold transition shrink-0">
+                            추가
+                        </button>
+                    </form>
+
+                    <div id="list-bucket" class="space-y-2 flex-1 overflow-y-auto max-h-[340px] pr-1"></div>
+                </div>
+
+                <!-- 2) 📚 읽을 책 -->
+                <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs flex flex-col">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-lg font-extrabold text-slate-800 flex items-center space-x-1.5">
+                            <span>📚</span>
+                            <span>읽을 책</span>
+                        </h2>
+                        <span id="count-books" class="text-xs font-extrabold text-brand-700 bg-brand-50 px-2.5 py-1 rounded-full">0/0</span>
+                    </div>
+
+                    <form onsubmit="addCultureItem(event, 'books')" class="space-y-2 mb-4">
+                        <input type="text" id="input-books-title" required
+                            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white transition"
+                            placeholder="책 제목 입력...">
+                        <div class="flex gap-2">
+                            <input type="text" id="input-books-author"
+                                class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white transition"
+                                placeholder="저자 (선택사항)">
+                            <button type="submit" class="bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition shrink-0">
+                                추가
+                            </button>
+                        </div>
+                    </form>
+
+                    <div id="list-books" class="space-y-2 flex-1 overflow-y-auto max-h-[310px] pr-1"></div>
+                </div>
+
+                <!-- 3) 🎬 볼 영화 -->
+                <div class="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs flex flex-col">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-lg font-extrabold text-slate-800 flex items-center space-x-1.5">
+                            <span>🎬</span>
+                            <span>볼 영화</span>
+                        </h2>
+                        <span id="count-movies" class="text-xs font-extrabold text-brand-700 bg-brand-50 px-2.5 py-1 rounded-full">0/0</span>
+                    </div>
+
+                    <form onsubmit="addCultureItem(event, 'movies')" class="flex gap-2 mb-4">
+                        <input type="text" id="input-movies" required
+                            class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white transition"
+                            placeholder="보고 싶은 영화 제목...">
+                        <button type="submit" class="bg-brand-600 hover:bg-brand-700 text-white px-3.5 py-2.5 rounded-xl text-xs font-bold transition shrink-0">
+                            추가
+                        </button>
+                    </form>
+
+                    <div id="list-movies" class="space-y-2 flex-1 overflow-y-auto max-h-[340px] pr-1"></div>
+                </div>
+            </div>
+
+            <!-- 하단 섹션: 📖 독후감 작성 및 관리 보드 -->
+            <section id="bookreport-section" class="pt-2 space-y-4 scroll-mt-20">
+                <div class="flex items-center justify-between px-1">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-slate-800 flex items-center space-x-2">
+                            <span>📖</span>
+                            <span>독후감 기록장</span>
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">위 '읽을 책'에서 [📖 독후감]을 누르거나 새 독후감을 추가해 감상평을 남겨보세요.</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-6 min-h-[540px]">
+                    <!-- 좌측(4칸): 작성된 독후감 목록 & 검색 -->
+                    <div class="md:col-span-4 bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs flex flex-col">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center space-x-2">
+                                <h3 class="text-base font-extrabold text-slate-800">내 독후감</h3>
+                                <span id="bookreport-total-count" class="text-xs font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-full">0편</span>
+                            </div>
+                            <button onclick="createNewBookReport()" class="bg-brand-600 hover:bg-brand-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-2xs flex items-center space-x-1">
+                                <i class="fa-solid fa-plus"></i>
+                                <span>새 독후감</span>
+                            </button>
+                        </div>
+
+                        <!-- 독후감 검색창 -->
+                        <div class="relative mb-3">
+                            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="bookreport-search-input"
+                                class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white transition"
+                                placeholder="책 제목, 저자, 감상평 검색...">
+                        </div>
+
+                        <div id="bookreport-sidebar-list" class="space-y-2 flex-1 overflow-y-auto max-h-[440px] pr-1"></div>
+                    </div>
+
+                    <!-- 우측(8칸): 독후감이 0편일 때는 빈 안내 화면 표시 -->
+                    <div id="bookreport-empty-pane" class="md:col-span-8 bg-white rounded-3xl border border-slate-200/80 p-8 shadow-xs flex flex-col items-center justify-center text-center min-h-[420px]">
+                        <div class="w-16 h-16 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center text-3xl mb-4">📖</div>
+                        <h3 class="text-xl font-extrabold text-slate-800 mb-1.5">아직 작성된 독후감이 없어요</h3>
+                        <p class="text-sm text-slate-500 max-w-sm mb-6 leading-relaxed">
+                            책을 읽고 난 뒤 인상 깊었던 구절과 감상평, 별점을 나만의 독서 카드로 기록해보세요.
+                        </p>
+                        <button onclick="createNewBookReport()" class="px-5 py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold transition shadow-xs">
+                            + 첫 번째 독후감 작성하기
+                        </button>
+                    </div>
+
+                    <!-- 우측(8칸): 독후감 에디터 -->
+                    <div id="bookreport-editor-pane" class="hidden md:col-span-8 bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-xs flex-col space-y-5">
+                        <!-- 상단 상태 표시 및 저장/삭제 버튼 -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
+                            <div class="flex items-center space-x-2">
+                                <span class="text-xl">📖</span>
+                                <span class="text-sm font-extrabold text-slate-700">독서 기록 카드</span>
+                                <span id="bookreport-linked-badge" class="hidden text-[11px] font-bold text-brand-700 bg-brand-50 border border-brand-200 px-2.5 py-0.5 rounded-full">
+                                    📚 읽을 책 연동됨
+                                </span>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <button onclick="saveBookReportManual()" class="bg-brand-600 hover:bg-brand-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold transition">
+                                    저장
+                                </button>
+                                <button onclick="confirmDeleteCurrentBookReport()" class="text-slate-400 hover:text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center space-x-1">
+                                    <i class="fa-regular fa-trash-can"></i>
+                                    <span>삭제</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 책 제목 & 저자 -->
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                            <div class="sm:col-span-8">
+                                <label class="block text-xs font-bold text-slate-500 mb-1">책 제목</label>
+                                <input type="text" id="br-title-input"
+                                    class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-base font-extrabold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white transition"
+                                    placeholder="읽은 책의 제목을 입력하세요">
+                            </div>
+                            <div class="sm:col-span-4">
+                                <label class="block text-xs font-bold text-slate-500 mb-1">저자</label>
+                                <input type="text" id="br-author-input"
+                                    class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white transition"
+                                    placeholder="저자명">
+                            </div>
+                        </div>
+
+                        <!-- 완독일 & 별점 선택기 -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-brand-50/50 border border-brand-200/60 rounded-2xl p-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1.5">완독일 / 작성일</label>
+                                <input type="date" id="br-date-input"
+                                    class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-400 cursor-pointer">
+                            </div>
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label class="block text-xs font-bold text-slate-500">나의 별점</label>
+                                    <span id="br-rating-label" class="text-xs font-extrabold text-amber-600">5점 / 5점</span>
+                                </div>
+                                <div id="br-star-picker" class="flex items-center space-x-1.5 h-[38px]"></div>
+                            </div>
+                        </div>
+
+                        <!-- 인상 깊은 구절 (인용구 스타일) -->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1.5 flex items-center space-x-1">
+                                <i class="fa-solid fa-quote-left text-brand-500"></i>
+                                <span>인상 깊은 구절</span>
+                            </label>
+                            <textarea id="br-quote-input" rows="2"
+                                class="w-full bg-slate-50/80 border-l-4 border-brand-500 border-y border-r border-slate-200/80 rounded-r-2xl rounded-l-md p-3.5 text-sm italic text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white transition resize-none"
+                                placeholder="기억에 남는 문장이나 페이지 구절을 적어보세요..."></textarea>
+                        </div>
+
+                        <!-- 나의 감상평 -->
+                        <div class="flex-1 flex flex-col">
+                            <label class="block text-xs font-bold text-slate-500 mb-1.5">나의 감상평 & 느낀 점</label>
+                            <textarea id="br-review-input" rows="7"
+                                class="w-full flex-1 bg-brand-50/30 border border-brand-200/60 rounded-2xl p-4 text-sm sm:text-base leading-relaxed text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white transition resize-none min-h-[190px]"
+                                placeholder="책을 읽고 새롭게 알게 된 점, 가장 좋았던 장면, 나에게 준 변화 등을 자유롭게 기록해보세요..."></textarea>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- =========================================================
+             VIEW 6: 📝 메모장
+        ========================================================== -->
+        <div id="view-routines" class="tab-view hidden space-y-6">
+            <div class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-xs">
+                <div class="mb-6">
+                    <h1 class="text-2xl font-extrabold text-slate-800">루틴 설정</h1>
+                    <p class="text-sm text-slate-500 mt-1">주기적으로 실천할 나만의 습관을 직접 등록하고 요일별로 관리하세요.</p>
+                </div>
+
+                <!-- 새 루틴 추가 폼 -->
+                <form id="routine-create-form" class="bg-slate-50 border border-slate-200/80 rounded-2xl p-5 mb-8">
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">새로운 루틴 추가</label>
+                    <div class="flex flex-col sm:flex-row gap-3 mb-4">
+                        <input type="text" id="new-routine-title" required
+                            class="flex-1 bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                            placeholder="예: 영단어 30개 암기하기, 스트레칭 20분">
+                        <button type="submit" class="bg-brand-600 hover:bg-brand-700 text-white px-6 py-3 rounded-xl text-sm font-bold transition shadow-xs shrink-0">
+                            루틴 등록하기
+                        </button>
+                    </div>
+
+                    <!-- 반복 요일 선택 및 빠른 프리셋 -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-200/60">
+                        <div class="flex flex-wrap items-center gap-1.5" id="routine-day-checkboxes">
+                            <span class="text-xs font-semibold text-slate-600 mr-1">반복 요일:</span>
+                            <label class="cursor-pointer"><input type="checkbox" value="1" checked class="hidden peer"><span class="w-8 h-8 flex items-center justify-center rounded-lg text-xs font-bold bg-white border border-slate-200 peer-checked:bg-brand-600 peer-checked:text-white peer-checked:border-brand-600 transition">월</span></label>
+                            <label class="cursor-pointer"><input type="checkbox" value="2" checked class="hidden peer"><span class="w-8 h-8 flex items-center justify-center rounded-lg text-xs font-bold bg-white border border-slate-200 peer-checked:bg-brand-600 peer-checked:text-white peer-checked:border-brand-600 transition">화</span></label>
+                            <label class="cursor-pointer"><input type="checkbox" value="3" checked class="hidden peer"><span class="w-8 h-8 flex items-center justify-center rounded-lg text-xs font-bold bg-white border border-slate-200 peer-checked:bg-brand-600 peer-checked:text-white peer-checked:border-brand-600 transition">수</span></label>
+                            <label class="cursor-pointer"><input type="checkbox" value="4" checked class="hidden peer"><span class="w-8 h-8 flex items-center justify-center rounded-lg text-xs font-bold bg-white border border-slate-200 peer-checked:bg-brand-600 peer-checked:text-white peer-checked:border-brand-600 transition">목</span></label>
+                            <label class="cursor-pointer"><input type="checkbox" value="5" checked class="hidden peer"><span class="w-8 h-8 flex items-center justify-center rounded-lg text-xs font-bold bg-white border border-slate-200 peer-checked:bg-brand-600 peer-checked:text-white peer-checked:border-brand-600 transition">금</span></label>
+                            <label class="cursor-pointer"><input type="checkbox" value="6" checked class="hidden peer"><span class="w-8 h-8 flex items-center justify-center rounded-lg text-xs font-bold bg-white border border-slate-200 peer-checked:bg-brand-600 peer-checked:text-white peer-checked:border-brand-600 transition">토</span></label>
+                            <label class="cursor-pointer"><input type="checkbox" value="0" checked class="hidden peer"><span class="w-8 h-8 flex items-center justify-center rounded-lg text-xs font-bold bg-white border border-slate-200 peer-checked:bg-brand-600 peer-checked:text-white peer-checked:border-brand-600 transition">일</span></label>
+                        </div>
+                        <div class="flex space-x-1.5 text-xs">
+                            <button type="button" onclick="setDayPreset('all')" class="px-2.5 py-1 rounded-md bg-white border border-slate-200 hover:bg-slate-100 font-medium text-slate-600">매일</button>
+                            <button type="button" onclick="setDayPreset('weekdays')" class="px-2.5 py-1 rounded-md bg-white border border-slate-200 hover:bg-slate-100 font-medium text-slate-600">평일</button>
+                            <button type="button" onclick="setDayPreset('weekend')" class="px-2.5 py-1 rounded-md bg-white border border-slate-200 hover:bg-slate-100 font-medium text-slate-600">주말</button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- 요일별 필터 탭 -->
+                <div class="flex items-center space-x-1.5 overflow-x-auto pb-2 mb-4 border-b border-slate-100" id="routine-filter-tabs">
+                    <button onclick="setRoutineFilter('all')" data-filter="all" class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-white transition shrink-0">전체</button>
+                    <button onclick="setRoutineFilter(1)" data-filter="1" class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0">월</button>
+                    <button onclick="setRoutineFilter(2)" data-filter="2" class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0">화</button>
+                    <button onclick="setRoutineFilter(3)" data-filter="3" class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0">수</button>
+                    <button onclick="setRoutineFilter(4)" data-filter="4" class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0">목</button>
+                    <button onclick="setRoutineFilter(5)" data-filter="5" class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0">금</button>
+                    <button onclick="setRoutineFilter(6)" data-filter="6" class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0">토</button>
+                    <button onclick="setRoutineFilter(0)" data-filter="0" class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0">일</button>
+                </div>
+
+                <!-- 등록된 루틴 전체 목록 -->
+                <div id="manage-routine-list" class="space-y-3"></div>
+            </div>
+        </div>
+
+        <!-- =========================================================
+             VIEW 3: 📅 캘린더
+        ========================================================== -->
+        <div id="view-calendar" class="tab-view hidden">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+                <!-- 좌측(7칸): 월별 달력 -->
+                <div class="md:col-span-7 bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 id="cal-month-title" class="text-xl font-extrabold text-slate-800">2026년 12월</h2>
+                        <div class="flex items-center space-x-1.5">
+                            <button onclick="jumpCalendarToToday()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition mr-1">오늘</button>
+                            <button onclick="changeCalMonth(-1)" class="w-9 h-9 rounded-xl hover:bg-slate-100 flex items-center justify-center text-slate-600 transition">
+                                <i class="fa-solid fa-chevron-left"></i>
+                            </button>
+                            <button onclick="changeCalMonth(1)" class="w-9 h-9 rounded-xl hover:bg-slate-100 flex items-center justify-center text-slate-600 transition">
+                                <i class="fa-solid fa-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 요일 헤더 -->
+                    <div class="grid grid-cols-7 text-center text-xs font-bold text-slate-400 mb-3">
+                        <div class="text-rose-500">일</div>
+                        <div>월</div>
+                        <div>화</div>
+                        <div>수</div>
+                        <div>목</div>
+                        <div>금</div>
+                        <div class="text-blue-500">토</div>
+                    </div>
+
+                    <!-- 날짜 칸 -->
+                    <div id="cal-days-grid" class="grid grid-cols-7 gap-1.5 text-center"></div>
+
+                    <!-- 범례 -->
+                    <div class="mt-6 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-center gap-4 text-xs text-slate-500">
+                        <div class="flex items-center space-x-1.5">
+                            <span>😊</span>
+                            <span>기분 기록</span>
+                        </div>
+                        <div class="flex items-center space-x-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 inline-block"></span>
+                            <span>일정·기록</span>
+                        </div>
+                        <div class="flex items-center space-x-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-rose-400 inline-block"></span>
+                            <span>일기 작성</span>
+                        </div>
+                        <div class="flex items-center space-x-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+                            <span>루틴 100%</span>
+                        </div>
+                        <div class="flex items-center space-x-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+                            <span>일부 완료</span>
+                        </div>
+                    </div>
+
+                    <!-- 작성한 일기 목록 모아보기 -->
+                    <div class="mt-6 pt-5 border-t border-slate-100">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-sm font-extrabold text-slate-800 flex items-center space-x-1.5">
+                                <span>📔</span>
+                                <span>작성한 일기 모아보기</span>
+                            </h3>
+                            <span id="diary-total-count" class="text-xs font-bold text-brand-600 bg-brand-50 px-2.5 py-0.5 rounded-full">0편</span>
+                        </div>
+                        <div id="diary-history-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-52 overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+
+                <!-- 우측(5칸): 선택한 날짜 상세 기록 & 통합 일기장 -->
+                <div class="md:col-span-5 bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs flex flex-col space-y-5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <span class="text-xs font-bold text-brand-600 uppercase tracking-wider">선택한 날짜 기록</span>
+                            <h3 id="cal-selected-date-title" class="text-xl font-extrabold text-slate-800 mt-0.5">12월 14일 (월요일)</h3>
+                        </div>
+                        <input type="date" id="cal-date-picker-input"
+                            class="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-400 cursor-pointer shrink-0"
+                            title="날짜 바로 이동">
+                    </div>
+
+                    <!-- 이날의 일정 & 메모 적기 -->
+                    <div class="bg-brand-50/60 rounded-2xl p-4 border border-brand-200/70">
+                        <div class="flex items-center justify-between mb-2.5">
+                            <span class="text-sm font-bold text-slate-800 flex items-center space-x-1.5">
+                                <span>📌</span>
+                                <span>이날의 일정 & 메모</span>
+                            </span>
+                            <span id="cal-event-count" class="text-xs font-extrabold text-brand-700 bg-brand-100/80 px-2.5 py-0.5 rounded-full">0개</span>
+                        </div>
+                        <form onsubmit="addCalendarEvent(event)" class="flex gap-2 mb-3">
+                            <input type="text" id="cal-event-input" required
+                                class="flex-1 min-w-0 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-400 transition"
+                                placeholder="약속, 시험, 할 일 등 직접 적어보세요...">
+                            <button type="submit" class="bg-brand-600 hover:bg-brand-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition shrink-0">
+                                추가
+                            </button>
+                        </form>
+                        <div id="cal-events-list" class="space-y-1.5 max-h-32 overflow-y-auto pr-1"></div>
+                    </div>
+
+                    <!-- 이날의 기분 선택기 (5종) -->
+                    <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-100">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold text-slate-600">이날의 기분 표시</span>
+                            <span id="cal-selected-mood-label" class="text-xs font-bold text-brand-600">미선택</span>
+                        </div>
+                        <div id="cal-mood-picker" class="grid grid-cols-5 gap-2"></div>
+                    </div>
+
+                    <!-- 해당 날짜 일기 직접 작성 에디터 (통합) -->
+                    <div class="bg-brand-50/40 border border-brand-200/70 rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-extrabold text-slate-800 flex items-center space-x-1.5">
+                                <span>📔</span>
+                                <span>이날의 일기</span>
+                            </span>
+                            <div class="flex items-center space-x-2">
+                                <span class="text-[11px] text-emerald-600 font-semibold"><i class="fa-solid fa-cloud-check mr-0.5"></i>자동 저장</span>
+                                <button type="button" onclick="confirmDeleteCurrentDiary()" class="text-slate-400 hover:text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg text-[11px] font-semibold transition" title="이날 일기 삭제">
+                                    <i class="fa-regular fa-trash-can"></i> 삭제
+                                </button>
+                            </div>
+                        </div>
+
+                        <input type="text" id="diary-title-input"
+                            class="w-full text-sm font-extrabold text-slate-800 bg-white border border-slate-200 rounded-xl px-3.5 py-2 focus:outline-none focus:ring-2 focus:ring-brand-400 placeholder-slate-300 transition"
+                            placeholder="일기 제목을 적어보세요...">
+
+                        <textarea id="diary-content-input" rows="5"
+                            class="w-full bg-white border border-slate-200 rounded-xl p-3.5 text-xs sm:text-sm leading-relaxed text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-400 transition resize-none min-h-[130px]"
+                            placeholder="오늘 있었던 즐거운 일, 뿌듯했던 순간, 혹은 솔직한 마음을 자유롭게 기록해보세요..."></textarea>
+                    </div>
+
+                    <!-- 해당 날짜 루틴 달성 내역 -->
+                    <div class="pt-1 border-t border-slate-100">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-bold text-slate-700">✅ 이날의 루틴 체크</span>
+                            <span id="cal-day-percent" class="text-xs font-extrabold text-brand-600 bg-brand-50 px-2.5 py-0.5 rounded-full">0%</span>
+                        </div>
+                        <div id="cal-day-routines" class="space-y-2 max-h-36 overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- =========================================================
+             VIEW 6: 📝 메모장
+        ========================================================== -->
+        <div id="view-memos" class="tab-view hidden">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 min-h-[540px]">
+                <!-- 좌측(4칸): 메모 검색 & 목록 사이드 패널 -->
+                <div class="md:col-span-4 bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs flex flex-col">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-lg font-extrabold text-slate-800">내 메모 목록</h2>
+                        <button onclick="createNewMemo()" class="bg-brand-600 hover:bg-brand-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold transition shadow-2xs flex items-center space-x-1">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>새 메모</span>
+                        </button>
+                    </div>
+
+                    <!-- 메모 검색창 -->
+                    <div class="relative mb-3">
+                        <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="memo-search-input"
+                            class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white transition"
+                            placeholder="메모 제목 또는 내용 검색...">
+                    </div>
+
+                    <div id="memo-sidebar-list" class="space-y-2 flex-1 overflow-y-auto max-h-[400px] pr-1"></div>
+                </div>
+
+                <!-- 우측(8칸): 메모가 0개일 때는 빈 안내 화면 표시 -->
+                <div id="memo-empty-pane" class="md:col-span-8 bg-white rounded-3xl border border-slate-200/80 p-8 shadow-xs flex flex-col items-center justify-center text-center min-h-[420px]">
+                    <div class="w-16 h-16 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center text-3xl mb-4">📝</div>
+                    <h3 class="text-xl font-extrabold text-slate-800 mb-1.5">작성된 메모가 없어요</h3>
+                    <p class="text-sm text-slate-500 max-w-sm mb-6 leading-relaxed">
+                        공부 노트, 여행 준비물, 떠오르는 아이디어 등 필요한 내용을 자유롭게 기록해보세요.
+                    </p>
+                    <button onclick="createNewMemo()" class="px-5 py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold transition shadow-xs">
+                        + 첫 번째 메모 작성하기
+                    </button>
+                </div>
+
+                <!-- 우측(8칸): 집중 메모 에디터 -->
+                <div id="memo-editor-pane" class="hidden md:col-span-8 bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-xs flex-col">
+                    <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100 gap-3">
+                        <input type="text" id="memo-editor-title"
+                            class="flex-1 text-xl font-extrabold text-slate-800 bg-transparent focus:outline-none placeholder-slate-300"
+                            placeholder="메모 제목을 입력하세요">
+                        <button onclick="confirmDeleteCurrentMemo()" class="text-slate-400 hover:text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center space-x-1 shrink-0">
+                            <i class="fa-regular fa-trash-can"></i>
+                            <span>삭제</span>
+                        </button>
+                    </div>
+
+                    <textarea id="memo-editor-content"
+                        class="w-full flex-1 bg-brand-50/30 border border-brand-200/60 rounded-2xl p-5 text-base leading-relaxed text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white transition resize-none min-h-[340px]"
+                        placeholder="자유롭게 내용을 적어보세요..."></textarea>
+
+                    <div class="mt-3 flex items-center justify-between text-xs text-slate-400">
+                        <span id="memo-editor-updated">작성일: -</span>
+                        <span class="text-emerald-600 font-semibold"><i class="fa-solid fa-cloud-check mr-1"></i>자동 저장 중</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- =========================================================
+         모달 1: 📲 앱으로 설치 및 사용 안내 모달
+    ========================================================== -->
+    <div id="install-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-xl border border-slate-100 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center space-x-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-brand-600 text-white flex items-center justify-center text-lg shadow-xs">
+                        <i class="fa-solid fa-mobile-screen-button"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-extrabold text-slate-800">앱으로 설치해서 사용하기</h3>
+                        <p class="text-xs text-slate-500">홈 화면에 추가하면 일반 앱처럼 실행됩니다</p>
+                    </div>
+                </div>
+                <button onclick="closeInstallModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- 브라우저 직접 설치 버튼 (지원 브라우저인 경우 활성화) -->
+            <div id="pwa-direct-install-box" class="hidden mb-4 p-4 rounded-2xl bg-brand-50 border border-brand-200">
+                <p class="text-xs font-bold text-brand-800 mb-2">현재 브라우저에서 바로 앱 설치가 가능합니다!</p>
+                <button onclick="triggerPwaInstall()" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold transition shadow-xs">
+                    📲 지금 바로 기기에 앱 설치하기
+                </button>
+            </div>
+
+            <div class="space-y-3 text-xs sm:text-sm text-slate-600">
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
+                    <div class="font-extrabold text-slate-800 mb-1 flex items-center space-x-1.5">
+                        <i class="fa-brands fa-apple text-base"></i>
+                        <span>iPhone / iPad (Safari)</span>
+                    </div>
+                    <p class="leading-relaxed text-xs text-slate-600">
+                        1. Safari 브라우저 하단(또는 우측 상단)의 <strong>공유 버튼(□↑)</strong>을 누릅니다.<br>
+                        2. 아래로 내려 <strong>[홈 화면에 추가]</strong>를 선택하면 바탕화면에 앱 아이콘이 생성됩니다.
+                    </p>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
+                    <div class="font-extrabold text-slate-800 mb-1 flex items-center space-x-1.5">
+                        <i class="fa-brands fa-android text-emerald-600 text-base"></i>
+                        <span>Android 스마트폰 (Chrome / 삼성 인터넷)</span>
+                    </div>
+                    <p class="leading-relaxed text-xs text-slate-600">
+                        1. 브라우저 우측 상단 <strong>메뉴(⋮)</strong> 또는 하단 메뉴 버튼을 누릅니다.<br>
+                        2. <strong>[앱 설치]</strong> 또는 <strong>[현재 페이지 추가 → 홈 화면]</strong>을 누르면 앱처럼 설치됩니다.
+                    </p>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
+                    <div class="font-extrabold text-slate-800 mb-1 flex items-center space-x-1.5">
+                        <i class="fa-solid fa-desktop text-brand-600 text-sm"></i>
+                        <span>PC (Chrome / Edge)</span>
+                    </div>
+                    <p class="leading-relaxed text-xs text-slate-600">
+                        주소창 우측 끝의 <strong>[설치 아이콘(모니터+화살표)]</strong>을 누르거나 브라우저 메뉴에서 <strong>[앱으로 설치]</strong>를 클릭하세요.
+                    </p>
+                </div>
+            </div>
+
+            <button onclick="closeInstallModal()" class="mt-5 w-full py-3 rounded-2xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold transition">
+                확인했습니다
+            </button>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         모달 2: ⚙️ 설정 및 데이터 관리 (다크 모드 / 백업 / 복원 / 초기화) 모달
+    ========================================================== -->
+    <div id="data-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-xl border border-slate-100 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="text-lg font-extrabold text-slate-800">⚙️ 설정 및 데이터 관리</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">화면 테마와 백업 데이터를 관리할 수 있습니다.</p>
+                </div>
+                <button onclick="closeDataModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3">
+                <!-- 화면 테마 (다크 모드 토글) -->
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+                    <div class="flex items-center space-x-3">
+                        <div id="dark-mode-icon" class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-lg shrink-0">
+                            🌙
+                        </div>
+                        <div>
+                            <div class="text-sm font-extrabold text-slate-800">다크 모드</div>
+                            <div id="dark-mode-desc" class="text-xs text-slate-500 mt-0.5">밤에도 눈이 편안한 어두운 화면을 사용합니다.</div>
+                        </div>
+                    </div>
+                    <button type="button" id="dark-mode-toggle-btn" onclick="toggleDarkMode()" role="switch" aria-checked="false"
+                        class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-slate-300 transition-colors duration-200 ease-in-out focus:outline-none">
+                        <span id="dark-mode-toggle-knob" class="pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-sm transition duration-200 ease-in-out translate-x-0"></span>
+                    </button>
+                </div>
+
+                <!-- 테마 색상 선택 (빨주노초파보핑갈검) -->
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <div class="text-sm font-extrabold text-slate-800">🎨 테마 색상 선택</div>
+                            <div class="text-xs text-slate-500 mt-0.5">메인 배너와 강조 색상을 원하는 색으로 바꿀 수 있어요.</div>
+                        </div>
+                        <span id="theme-color-name" class="text-xs font-extrabold text-brand-600 bg-brand-50 px-2.5 py-1 rounded-full">검정</span>
+                    </div>
+                    <div id="theme-color-picker" class="grid grid-cols-5 sm:grid-cols-9 gap-2"></div>
+                </div>
+
+                <div class="pt-1 pb-0.5">
+                    <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-1">데이터 보관 및 백업</span>
+                </div>
+
+                <!-- 백업 내보내기 -->
+                <button onclick="exportDataBackup()" class="w-full p-4 rounded-2xl bg-brand-50 hover:bg-brand-100/80 border border-brand-200/80 text-left transition flex items-center justify-between">
+                    <div>
+                        <div class="text-sm font-extrabold text-brand-900">📥 데이터 백업 파일 내보내기 (JSON)</div>
+                        <div class="text-xs text-brand-700 mt-0.5">기기 변경이나 캐시 삭제 전 파일로 저장해두세요.</div>
+                    </div>
+                    <i class="fa-solid fa-download text-brand-600"></i>
+                </button>
+
+                <!-- 백업 불러오기 -->
+                <label class="w-full p-4 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left transition flex items-center justify-between cursor-pointer">
+                    <div>
+                        <div class="text-sm font-extrabold text-slate-800">📤 백업 파일 불러오기 (복원)</div>
+                        <div class="text-xs text-slate-500 mt-0.5">저장해둔 JSON 백업 파일을 선택해 복원합니다.</div>
+                    </div>
+                    <i class="fa-solid fa-upload text-slate-600"></i>
+                    <input type="file" id="import-backup-input" accept=".json" class="hidden" onchange="importDataBackup(event)">
+                </label>
+
+                <!-- 전체 데이터 비우기 -->
+                <button onclick="askResetAllData()" class="w-full p-4 rounded-2xl bg-rose-50 hover:bg-rose-100/80 border border-rose-200 text-left transition flex items-center justify-between">
+                    <div>
+                        <div class="text-sm font-extrabold text-rose-700">🗑️ 전체 데이터 비우기 (초기화)</div>
+                        <div class="text-xs text-rose-600 mt-0.5">모든 루틴, 일기, 버킷, 독후감, 메모를 깨끗이 삭제합니다.</div>
+                    </div>
+                    <i class="fa-regular fa-trash-can text-rose-600"></i>
+                </button>
+            </div>
+
+            <button onclick="closeDataModal()" class="mt-5 w-full py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                닫기
+            </button>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         모달 3: 커스텀 확인 모달 (alert/confirm 대체)
+    ========================================================== -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl border border-slate-100">
+            <h3 id="modal-title" class="text-lg font-extrabold text-slate-800 mb-1.5">확인</h3>
+            <p id="modal-desc" class="text-sm text-slate-600 mb-6 leading-relaxed">진행하시겠습니까?</p>
+            <div class="flex justify-end space-x-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">취소</button>
+                <button id="modal-confirm-action" class="px-4 py-2 rounded-xl text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 transition">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 토스트 알림 -->
+    <div id="toast-container" class="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-50 flex flex-col space-y-2 pointer-events-none"></div>
+
+    <script>
+        // =========================================================
+        // 1. PWA 설치 지원 (manifest.json 및 PNG 아이콘 사용)
+        // =========================================================
+        let deferredPrompt = null;
+
+        // 테마 변경 시 브라우저 상단 테마 색상만 갱신합니다.
+        // 설치 manifest와 앱 아이콘은 같은 정적 파일을 사용합니다.
+        function updatePwaManifest(themeHex = '#1e293b', isDark = false) {
+            const metaTheme = document.querySelector('meta[name="theme-color"]');
+            if (metaTheme) {
+                metaTheme.setAttribute('content', isDark ? '#0b1120' : themeHex);
+            }
+        }
+
+        function initPwaSupport() {
+            try {
+                window.addEventListener('beforeinstallprompt', (e) => {
+                    e.preventDefault();
+                    deferredPrompt = e;
+                    const box = document.getElementById('pwa-direct-install-box');
+                    if (box) box.classList.remove('hidden');
+                });
+            } catch (err) {
+                console.error('PWA 초기화 중 오류:', err);
+            }
+        }
+
+        async function triggerPwaInstall() {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            if (outcome === 'accepted') {
+                showToast('앱 설치가 시작되었습니다!');
+                closeInstallModal();
+            }
+            deferredPrompt = null;
+        }
+
+        // =========================================================
+        // 2. 전역 상수 및 완전한 빈 상태(Empty State) 데이터 구조
+        // =========================================================
+        const STORAGE_KEY = 'planner_app_data_v1';
+        const DAYS_KR = ['일', '월', '화', '수', '목', '금', '토'];
+        const THEME_COLORS = {
+            red: {
+                name: '빨강', swatch: '#ef4444',
+                c50: '#fef2f2', c100: '#fee2e2', c200: '#fecaca', c300: '#fca5a5', c400: '#f87171',
+                c500: '#ef4444', c600: '#dc2626', c700: '#b91c1c', c800: '#991b1b', c900: '#7f1d1d',
+                from: '#ef4444', to: '#b91c1c',
+                darkBg: 'rgba(239, 68, 68, 0.22)', darkText: '#fca5a5'
+            },
+            orange: {
+                name: '주황', swatch: '#f97316',
+                c50: '#fff7ed', c100: '#ffedd5', c200: '#fed7aa', c300: '#fdba74', c400: '#fb923c',
+                c500: '#f97316', c600: '#ea580c', c700: '#c2410c', c800: '#9a3412', c900: '#7c2d12',
+                from: '#f97316', to: '#c2410c',
+                darkBg: 'rgba(249, 115, 22, 0.22)', darkText: '#fdba74'
+            },
+            yellow: {
+                name: '노랑', swatch: '#eab308',
+                c50: '#fefce8', c100: '#fef9c3', c200: '#fef08a', c300: '#fde047', c400: '#facc15',
+                c500: '#eab308', c600: '#ca8a04', c700: '#a16207', c800: '#854d0e', c900: '#713f12',
+                from: '#f59e0b', to: '#b45309',
+                darkBg: 'rgba(234, 179, 8, 0.22)', darkText: '#fde047'
+            },
+            green: {
+                name: '초록', swatch: '#10b981',
+                c50: '#ecfdf5', c100: '#d1fae5', c200: '#a7f3d0', c300: '#6ee7b7', c400: '#34d399',
+                c500: '#10b981', c600: '#059669', c700: '#047857', c800: '#065f46', c900: '#064e3b',
+                from: '#10b981', to: '#047857',
+                darkBg: 'rgba(16, 185, 129, 0.22)', darkText: '#6ee7b7'
+            },
+            blue: {
+                name: '파랑', swatch: '#4f46e5',
+                c50: '#f0f4ff', c100: '#e0e9ff', c200: '#c7d6fe', c300: '#a5b4fc', c400: '#818cf8',
+                c500: '#6366f1', c600: '#4f46e5', c700: '#4338ca', c800: '#3730a3', c900: '#312e81',
+                from: '#4f46e5', to: '#4338ca',
+                darkBg: 'rgba(79, 70, 229, 0.22)', darkText: '#a5b4fc'
+            },
+            purple: {
+                name: '보라', swatch: '#8b5cf6',
+                c50: '#f5f3ff', c100: '#ede9fe', c200: '#ddd6fe', c300: '#c4b5fd', c400: '#a78bfa',
+                c500: '#8b5cf6', c600: '#7c3aed', c700: '#6d28d9', c800: '#5b21b6', c900: '#4c1d95',
+                from: '#8b5cf6', to: '#6d28d9',
+                darkBg: 'rgba(139, 92, 246, 0.22)', darkText: '#c4b5fd'
+            },
+            pink: {
+                name: '핑크', swatch: '#ec4899',
+                c50: '#fdf2f8', c100: '#fce7f3', c200: '#fbcfe8', c300: '#f9a8d4', c400: '#f472b6',
+                c500: '#ec4899', c600: '#db2777', c700: '#be185d', c800: '#9d174d', c900: '#831843',
+                from: '#ec4899', to: '#be185d',
+                darkBg: 'rgba(236, 72, 153, 0.22)', darkText: '#f9a8d4'
+            },
+            brown: {
+                name: '갈색', swatch: '#92400e',
+                c50: '#fdf8f6', c100: '#f2e8e5', c200: '#eaddd7', c300: '#d6ccc2', c400: '#b08968',
+                c500: '#a16207', c600: '#854d0e', c700: '#713f12', c800: '#5c330e', c900: '#451a03',
+                from: '#92400e', to: '#451a03',
+                darkBg: 'rgba(180, 83, 9, 0.25)', darkText: '#fcd34d'
+            },
+            black: {
+                name: '검정', swatch: '#1e293b',
+                c50: '#f8fafc', c100: '#f1f5f9', c200: '#e2e8f0', c300: '#cbd5e1', c400: '#94a3b8',
+                c500: '#334155', c600: '#1e293b', c700: '#0f172a', c800: '#0f172a', c900: '#020617',
+                from: '#334155', to: '#0f172a',
+                darkBg: 'rgba(148, 163, 184, 0.2)', darkText: '#e2e8f0'
+            }
+        };
+        const THEME_ORDER = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'brown', 'black'];
+        const MOODS = [
+            { id: 'happy', emoji: '😊', label: '행복해요' },
+            { id: 'calm', emoji: '🙂', label: '평온해요' },
+            { id: 'normal', emoji: '😐', label: '보통이에요' },
+            { id: 'sad', emoji: '😔', label: '우울해요' },
+            { id: 'angry', emoji: '😡', label: '화나요' }
+        ];
+
+        function formatDateStr(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function getMoodObj(moodId) {
+            return MOODS.find(m => m.id === moodId) || null;
+        }
+
+        function createEmptyState() {
+            return {
+                darkMode: false,
+                themeColor: 'black',
+                routines: [],
+                completions: {},
+                calendarEvents: {},
+                diaries: {},
+                bookReports: [],
+                activeBookReportId: null,
+                culture: {
+                    bucket: [],
+                    books: [],
+                    movies: []
+                },
+                memos: [],
+                activeMemoId: null
+            };
+        }
+
+        function applyThemeColor(colorKey) {
+            const key = THEME_COLORS[colorKey] ? colorKey : 'black';
+            const t = THEME_COLORS[key];
+            const root = document.documentElement;
+            root.style.setProperty('--brand-50', t.c50);
+            root.style.setProperty('--brand-100', t.c100);
+            root.style.setProperty('--brand-200', t.c200);
+            root.style.setProperty('--brand-300', t.c300);
+            root.style.setProperty('--brand-400', t.c400);
+            root.style.setProperty('--brand-500', t.c500);
+            root.style.setProperty('--brand-600', t.c600);
+            root.style.setProperty('--brand-700', t.c700);
+            root.style.setProperty('--brand-800', t.c800);
+            root.style.setProperty('--brand-900', t.c900);
+            root.style.setProperty('--banner-from', t.from);
+            root.style.setProperty('--banner-to', t.to);
+            root.style.setProperty('--brand-dark-bg', t.darkBg);
+            root.style.setProperty('--brand-dark-text', t.darkText);
+
+            const metaTheme = document.querySelector('meta[name="theme-color"]');
+            if (metaTheme && !state.darkMode) {
+                metaTheme.setAttribute('content', t.c600);
+            }
+            updatePwaManifest(t.c600, state.darkMode);
+
+            const nameEl = document.getElementById('theme-color-name');
+            if (nameEl) nameEl.textContent = t.name;
+
+            renderThemeColorPicker(key);
+        }
+
+        function renderThemeColorPicker(activeKey) {
+            const pickerEl = document.getElementById('theme-color-picker');
+            if (!pickerEl) return;
+            pickerEl.innerHTML = '';
+            THEME_ORDER.forEach(key => {
+                const t = THEME_COLORS[key];
+                const isSelected = key === activeKey;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => selectThemeColor(key);
+                btn.className = `flex flex-col items-center justify-center p-1.5 rounded-xl border transition ${
+                    isSelected
+                        ? 'bg-white border-slate-400 shadow-xs scale-105'
+                        : 'border-transparent hover:bg-white/70 opacity-85 hover:opacity-100'
+                }`;
+                btn.innerHTML = `
+                    <span class="w-6 h-6 rounded-full flex items-center justify-center text-white text-[10px] font-bold shadow-2xs" style="background-color: ${t.swatch};">
+                        ${isSelected ? '<i class="fa-solid fa-check"></i>' : ''}
+                    </span>
+                    <span class="text-[10px] font-bold text-slate-600 mt-1">${t.name}</span>
+                `;
+                pickerEl.appendChild(btn);
+            });
+        }
+
+        function selectThemeColor(colorKey) {
+            state.themeColor = colorKey;
+            applyThemeColor(colorKey);
+            saveData();
+            showToast(`테마 색상이 '${THEME_COLORS[colorKey].name}'으로 변경되었습니다!`);
+        }
+
+        function applyDarkMode(isDark) {
+            const htmlEl = document.documentElement;
+            if (isDark) {
+                htmlEl.classList.add('dark');
+            } else {
+                htmlEl.classList.remove('dark');
+            }
+
+            const metaTheme = document.querySelector('meta[name="theme-color"]');
+            const currentTheme = THEME_COLORS[state.themeColor] || THEME_COLORS.black;
+            if (metaTheme) {
+                metaTheme.setAttribute('content', isDark ? '#0b1120' : currentTheme.c600);
+            }
+            updatePwaManifest(currentTheme.c600, isDark);
+
+            const toggleBtn = document.getElementById('dark-mode-toggle-btn');
+            const toggleKnob = document.getElementById('dark-mode-toggle-knob');
+            const iconEl = document.getElementById('dark-mode-icon');
+            if (toggleBtn && toggleKnob) {
+                toggleBtn.setAttribute('aria-checked', String(Boolean(isDark)));
+                if (isDark) {
+                    toggleBtn.classList.remove('bg-slate-300');
+                    toggleBtn.classList.add('bg-indigo-600');
+                    toggleKnob.classList.remove('translate-x-0');
+                    toggleKnob.classList.add('translate-x-5');
+                    if (iconEl) iconEl.textContent = '🌙';
+                } else {
+                    toggleBtn.classList.add('bg-slate-300');
+                    toggleBtn.classList.remove('bg-indigo-600');
+                    toggleKnob.classList.add('translate-x-0');
+                    toggleKnob.classList.remove('translate-x-5');
+                    if (iconEl) iconEl.textContent = '☀️';
+                }
+            }
+        }
+
+        function toggleDarkMode() {
+            state.darkMode = !state.darkMode;
+            applyDarkMode(state.darkMode);
+            saveData();
+            showToast(state.darkMode ? '다크 모드가 켜졌습니다 🌙' : '라이트 모드로 전환되었습니다 ☀️');
+        }
+
+        const today = new Date();
+        const todayStr = formatDateStr(today);
+
+        let currentTab = 'home';
+        let routineFilter = 'all';
+        let calCurrentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+        let calSelectedDateStr = todayStr;
+        let diarySelectedDateStr = todayStr;
+        let bookReportSearchQuery = '';
+        let memoSearchQuery = '';
+
+        let state = createEmptyState();
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state = {
+                        darkMode: Boolean(parsed.darkMode),
+                        themeColor: THEME_COLORS[parsed.themeColor] ? parsed.themeColor : 'black',
+                        routines: Array.isArray(parsed.routines) ? parsed.routines : [],
+                        completions: parsed.completions || {},
+                        calendarEvents: parsed.calendarEvents || {},
+                        diaries: parsed.diaries || {},
+                        bookReports: Array.isArray(parsed.bookReports) ? parsed.bookReports : [],
+                        activeBookReportId: parsed.activeBookReportId || null,
+                        culture: {
+                            bucket: (parsed.culture && Array.isArray(parsed.culture.bucket)) ? parsed.culture.bucket : [],
+                            books: (parsed.culture && Array.isArray(parsed.culture.books)) ? parsed.culture.books : [],
+                            movies: (parsed.culture && Array.isArray(parsed.culture.movies)) ? parsed.culture.movies : []
+                        },
+                        memos: Array.isArray(parsed.memos) ? parsed.memos : [],
+                        activeMemoId: parsed.activeMemoId || null
+                    };
+                } else {
+                    state = createEmptyState();
+                    saveData();
+                }
+                applyThemeColor(state.themeColor);
+                applyDarkMode(state.darkMode);
+            } catch (err) {
+                console.error(err);
+                state = createEmptyState();
+                applyThemeColor('black');
+                applyDarkMode(false);
+                showToast('데이터를 불러오는 중 문제가 발생했습니다.', 'error');
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (err) {
+                console.error(err);
+                showToast('저장에 실패했습니다.', 'error');
+            }
+        }
+
+        // 특정 날짜의 기분 설정/변경 공용 함수
+        function setDateMood(dateStr, moodId, sourceView) {
+            if (!state.diaries[dateStr]) {
+                state.diaries[dateStr] = {
+                    mood: moodId,
+                    title: '',
+                    content: '',
+                    updatedAt: new Date().toLocaleString('ko-KR')
+                };
+            } else {
+                state.diaries[dateStr].mood = (state.diaries[dateStr].mood === moodId) ? null : moodId;
+                state.diaries[dateStr].updatedAt = new Date().toLocaleString('ko-KR');
+
+                // 기분도 없고 제목/본문도 완전히 비어있으면 깔끔하게 정리
+                const dEntry = state.diaries[dateStr];
+                if (!dEntry.mood && !dEntry.title.trim() && !dEntry.content.trim()) {
+                    delete state.diaries[dateStr];
+                }
+            }
+            saveData();
+
+            if (sourceView === 'home') renderHomeView();
+            if (sourceView === 'calendar') renderCalendarView();
+            if (sourceView === 'diary') renderDiaryView();
+        }
+
+        function openDiaryForDate(dateStr) {
+            calSelectedDateStr = dateStr;
+            const parts = dateStr.split('-').map(Number);
+            if (parts.length === 3) {
+                calCurrentMonth = new Date(parts[0], parts[1] - 1, 1);
+            }
+            switchTab('calendar');
+            setTimeout(() => {
+                const titleInput = document.getElementById('diary-title-input');
+                if (titleInput) titleInput.focus({ preventScroll: true });
+            }, 80);
+        }
+
+        // =========================================================
+        // 3. 탭 전환 컨트롤러 (5개 화면 분리)
+        // =========================================================
+        function switchTab(tabName) {
+            if (tabName === 'diary') tabName = 'calendar';
+            currentTab = tabName;
+
+            document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+            const targetView = document.getElementById(`view-${tabName}`);
+            if (targetView) targetView.classList.remove('hidden');
+
+            document.querySelectorAll('#desktop-nav .nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.className = 'nav-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-brand-600 shadow-2xs transition flex items-center space-x-1';
+                } else {
+                    btn.className = 'nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center space-x-1';
+                }
+            });
+
+            document.querySelectorAll('#mobile-nav .mobile-nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.className = 'mobile-nav-btn flex flex-col items-center justify-center w-full h-full space-y-1 text-[10px] font-bold text-brand-600 transition';
+                } else {
+                    btn.className = 'mobile-nav-btn flex flex-col items-center justify-center w-full h-full space-y-1 text-[10px] font-medium text-slate-400 hover:text-slate-600 transition';
+                }
+            });
+
+            if (tabName === 'home') renderHomeView();
+            if (tabName === 'routines') renderRoutinesView();
+            if (tabName === 'calendar') renderCalendarView();
+            if (tabName === 'culture') {
+                renderCultureView();
+                renderBookReportsView();
+            }
+            if (tabName === 'memos') renderMemosView();
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function scrollToBookReportSection() {
+            const section = document.getElementById('bookreport-section');
+            if (section) {
+                section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        function openBookReportsSection() {
+            switchTab('culture');
+            setTimeout(() => scrollToBookReportSection(), 60);
+        }
+
+        // =========================================================
+        // 4. 🏠 홈 (대시보드) 렌더링
+        // =========================================================
+        function renderHomeView() {
+            const y = today.getFullYear();
+            const m = today.getMonth() + 1;
+            const d = today.getDate();
+            const dayIdx = today.getDay();
+            document.getElementById('home-today-date').textContent = `${y}년 ${m}월 ${d}일 (${DAYS_KR[dayIdx]}요일)`;
+
+            // 오늘 요일의 루틴 필터링
+            const todaysRoutines = state.routines.filter(r => r.days.includes(dayIdx));
+            const completedIds = state.completions[todayStr] || [];
+            const completedCount = todaysRoutines.filter(r => completedIds.includes(r.id)).length;
+            const percent = todaysRoutines.length === 0 ? 0 : Math.round((completedCount / todaysRoutines.length) * 100);
+
+            document.getElementById('home-progress-text').textContent = `${percent}%`;
+            document.getElementById('home-progress-bar').style.width = `${percent}%`;
+
+            const listEl = document.getElementById('home-routine-list');
+            listEl.innerHTML = '';
+
+            if (todaysRoutines.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-9 px-4 bg-slate-50/80 rounded-2xl border border-dashed border-slate-200">
+                        <p class="text-sm font-bold text-slate-600">오늘 예정된 루틴이 아직 없어요</p>
+                        <p class="text-xs text-slate-400 mt-1">매일 꾸준히 실천할 나만의 루틴을 등록해보세요!</p>
+                        <button onclick="switchTab('routines')" class="mt-3 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition shadow-2xs">
+                            + 루틴 등록하러 가기
+                        </button>
+                    </div>
+                `;
+            } else {
+                todaysRoutines.forEach(r => {
+                    const isDone = completedIds.includes(r.id);
+                    const row = document.createElement('label');
+                    row.className = `flex items-center space-x-3 p-3.5 rounded-2xl border cursor-pointer transition select-none ${
+                        isDone ? 'bg-slate-50 border-slate-200/70' : 'bg-white border-slate-200 hover:border-brand-300'
+                    }`;
+                    row.innerHTML = `
+                        <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleCompletion('${todayStr}', '${r.id}', 'home')"
+                            class="w-5 h-5 rounded-md text-brand-600 focus:ring-brand-500 border-slate-300 cursor-pointer">
+                        <span class="text-sm font-semibold flex-1 ${isDone ? 'line-through text-slate-400' : 'text-slate-800'}">
+                            ${escapeHtml(r.title)}
+                        </span>
+                    `;
+                    listEl.appendChild(row);
+                });
+            }
+
+            // 버킷 & 컬처 달성 요약 카드
+            // 버킷 & 독후감 달성 요약 카드
+            const bTotal = state.culture.bucket.length;
+            const bDone = state.culture.bucket.filter(i => i.done).length;
+            const bkTotal = state.culture.books.length;
+            const bkDone = state.culture.books.filter(i => i.done).length;
+            const brCount = state.bookReports.length;
+
+            document.getElementById('home-culture-summary').innerHTML = `
+                <button onclick="switchTab('culture')" class="p-3.5 rounded-2xl bg-brand-50/70 hover:bg-brand-50 border border-brand-200/70 text-center transition">
+                    <span class="text-xl block mb-1">✨</span>
+                    <span class="text-xs font-bold text-slate-700 block">버킷리스트</span>
+                    <span class="text-sm font-extrabold text-brand-600 mt-0.5 block">${bDone} / ${bTotal}</span>
+                </button>
+                <button onclick="switchTab('culture')" class="p-3.5 rounded-2xl bg-brand-50/70 hover:bg-brand-50 border border-brand-200/70 text-center transition">
+                    <span class="text-xl block mb-1">📚</span>
+                    <span class="text-xs font-bold text-slate-700 block">읽을 책</span>
+                    <span class="text-sm font-extrabold text-brand-600 mt-0.5 block">${bkDone} / ${bkTotal}</span>
+                </button>
+                <button onclick="openBookReportsSection()" class="p-3.5 rounded-2xl bg-brand-50/70 hover:bg-brand-50 border border-brand-200/70 text-center transition">
+                    <span class="text-xl block mb-1">📖</span>
+                    <span class="text-xs font-bold text-slate-700 block">작성 독후감</span>
+                    <span class="text-sm font-extrabold text-brand-600 mt-0.5 block">${brCount}편</span>
+                </button>
+            `;
+
+            // 오늘의 기분 빠른 선택 (5종) & 일기 미리보기
+            const todayDiary = state.diaries[todayStr] || {};
+            const homeMoodEl = document.getElementById('home-mood-selector');
+            homeMoodEl.innerHTML = '';
+            MOODS.forEach(mObj => {
+                const isSelected = todayDiary.mood === mObj.id;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.title = mObj.label;
+                btn.onclick = () => setDateMood(todayStr, mObj.id, 'home');
+                btn.className = `py-2 rounded-xl flex flex-col items-center justify-center transition ${
+                    isSelected
+                        ? 'bg-white shadow-xs ring-2 ring-brand-400 scale-[1.03]'
+                        : 'hover:bg-white/80 opacity-75 hover:opacity-100'
+                }`;
+                btn.innerHTML = `
+                    <span class="text-lg leading-none">${mObj.emoji}</span>
+                    <span class="text-[10px] font-bold text-slate-600 mt-1">${mObj.label.replace('해요', '')}</span>
+                `;
+                homeMoodEl.appendChild(btn);
+            });
+
+            const homeDiaryPreviewEl = document.getElementById('home-diary-preview');
+            if ((todayDiary.title && todayDiary.title.trim()) || (todayDiary.content && todayDiary.content.trim())) {
+                const mInfo = getMoodObj(todayDiary.mood);
+                homeDiaryPreviewEl.innerHTML = `
+                    <div class="flex items-center space-x-1.5 mb-1">
+                        ${mInfo ? `<span class="text-sm">${mInfo.emoji}</span>` : ''}
+                        <h3 class="text-sm font-bold text-slate-800 truncate">${escapeHtml(todayDiary.title || '오늘의 일기')}</h3>
+                    </div>
+                    <p class="text-xs text-slate-500 line-clamp-2 leading-relaxed">${escapeHtml(todayDiary.content || '내용을 이어서 작성해보세요.')}</p>
+                `;
+            } else {
+                homeDiaryPreviewEl.innerHTML = `
+                    <p class="text-xs text-slate-400 text-center py-2">오늘의 기분을 고르거나 여기를 눌러 첫 일기를 적어보세요 ✍️</p>
+                `;
+            }
+
+            // 최근 독후감 & 메모 요약
+            const memoPreviewEl = document.getElementById('home-memo-preview');
+            memoPreviewEl.innerHTML = '';
+
+            const latestReport = state.bookReports[0];
+            const latestMemo = state.memos[0];
+
+            if (!latestReport && !latestMemo) {
+                memoPreviewEl.innerHTML = `
+                    <div class="text-center py-6 px-3 bg-slate-50/80 rounded-2xl border border-dashed border-slate-200">
+                        <p class="text-xs font-semibold text-slate-500">아직 작성된 독후감이나 메모가 없어요</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5">아래 버튼으로 첫 기록을 남겨보세요!</p>
+                    </div>
+                `;
+            } else {
+                if (latestReport) {
+                    const rCard = document.createElement('div');
+                    rCard.onclick = () => {
+                        state.activeBookReportId = latestReport.id;
+                        saveData();
+                        openBookReportsSection();
+                    };
+                    const stars = '★'.repeat(latestReport.rating || 5);
+                    rCard.className = 'p-3.5 rounded-2xl bg-brand-50/60 hover:bg-brand-50 border border-brand-200/70 cursor-pointer transition';
+                    rCard.innerHTML = `
+                        <div class="flex items-center justify-between gap-2 mb-0.5">
+                            <span class="text-[11px] font-extrabold text-brand-700 truncate">📖 독후감 · ${escapeHtml(latestReport.title || '제목 미입력')}</span>
+                            <span class="text-[11px] font-bold text-amber-500 shrink-0">${stars}</span>
+                        </div>
+                        <p class="text-xs text-slate-500 line-clamp-1">${escapeHtml(latestReport.review || latestReport.quote || '독후감 내용을 이어서 작성해보세요.')}</p>
+                    `;
+                    memoPreviewEl.appendChild(rCard);
+                }
+
+                if (latestMemo) {
+                    const card = document.createElement('div');
+                    card.onclick = () => {
+                        state.activeMemoId = latestMemo.id;
+                        saveData();
+                        switchTab('memos');
+                    };
+                    card.className = 'p-3.5 rounded-2xl bg-brand-50/40 hover:bg-brand-50 border border-brand-200/60 cursor-pointer transition';
+                    card.innerHTML = `
+                        <h3 class="text-xs font-extrabold text-brand-900 truncate mb-0.5">📝 ${escapeHtml((latestMemo.title && latestMemo.title.trim()) || '제목 없는 메모')}</h3>
+                        <p class="text-xs text-slate-500 line-clamp-1">${escapeHtml((latestMemo.content && latestMemo.content.trim()) || '내용 없음')}</p>
+                    `;
+                    memoPreviewEl.appendChild(card);
+                }
+            }
+        }
+
+        function createNewBookReportAndGo() {
+            createNewBookReport(true);
+            openBookReportsSection();
+        }
+
+        function createNewMemoAndGo() {
+            createNewMemo(true);
+            switchTab('memos');
+        }
+
+        // =========================================================
+        // 5. 🔄 루틴 관리 렌더링 & 로직
+        // =========================================================
+        function setDayPreset(preset) {
+            const checkboxes = document.querySelectorAll('#routine-day-checkboxes input[type="checkbox"]');
+            checkboxes.forEach(cb => {
+                const day = Number(cb.value);
+                if (preset === 'all') cb.checked = true;
+                else if (preset === 'weekdays') cb.checked = (day >= 1 && day <= 5);
+                else if (preset === 'weekend') cb.checked = (day === 0 || day === 6);
+            });
+        }
+
+        function setRoutineFilter(filterVal) {
+            routineFilter = filterVal;
+            document.querySelectorAll('#routine-filter-tabs .filter-btn').forEach(btn => {
+                if (String(btn.dataset.filter) === String(filterVal)) {
+                    btn.className = 'filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-white transition shrink-0';
+                } else {
+                    btn.className = 'filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0';
+                }
+            });
+            renderRoutinesView();
+        }
+
+        function renderRoutinesView() {
+            const listEl = document.getElementById('manage-routine-list');
+            listEl.innerHTML = '';
+
+            const filtered = routineFilter === 'all'
+                ? state.routines
+                : state.routines.filter(r => r.days.includes(Number(routineFilter)));
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-10 px-4 bg-slate-50/70 rounded-2xl border border-dashed border-slate-200">
+                        <p class="text-sm font-bold text-slate-500">해당 조건에 등록된 루틴이 없습니다.</p>
+                        <p class="text-xs text-slate-400 mt-1">위 입력창에서 반복하고 싶은 할 일을 추가해보세요.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const dayOrder = [1, 2, 3, 4, 5, 6, 0];
+            filtered.forEach(r => {
+                const daysBadges = dayOrder.map(d => {
+                    const active = r.days.includes(d);
+                    return `<span class="w-6 h-6 rounded-md text-[11px] font-bold flex items-center justify-center ${
+                        active ? 'bg-brand-100 text-brand-700' : 'bg-slate-100 text-slate-300'
+                    }">${DAYS_KR[d]}</span>`;
+                }).join('');
+
+                const card = document.createElement('div');
+                card.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white border border-slate-200/80 hover:border-slate-300 transition';
+                card.innerHTML = `
+                    <div class="font-bold text-slate-800 text-sm">${escapeHtml(r.title)}</div>
+                    <div class="flex items-center justify-between sm:justify-end gap-3">
+                        <div class="flex items-center space-x-1">${daysBadges}</div>
+                        <button onclick="deleteRoutine('${r.id}')" class="text-slate-400 hover:text-rose-600 hover:bg-rose-50 p-2 rounded-xl transition" title="루틴 삭제">
+                            <i class="fa-regular fa-trash-can"></i>
+                        </button>
+                    </div>
+                `;
+                listEl.appendChild(card);
+            });
+        }
+
+        function deleteRoutine(id) {
+            openConfirmModal('루틴 삭제', '이 루틴을 삭제할까요? 기존 완료 체크 기록에서도 제외됩니다.', () => {
+                state.routines = state.routines.filter(r => r.id !== id);
+                saveData();
+                renderRoutinesView();
+                showToast('루틴이 삭제되었습니다.');
+            });
+        }
+
+        function toggleCompletion(dateStr, routineId, sourceView) {
+            if (!state.completions[dateStr]) state.completions[dateStr] = [];
+            const idx = state.completions[dateStr].indexOf(routineId);
+            if (idx > -1) {
+                state.completions[dateStr].splice(idx, 1);
+            } else {
+                state.completions[dateStr].push(routineId);
+            }
+            saveData();
+            if (sourceView === 'home') renderHomeView();
+            if (sourceView === 'calendar') renderCalendarView();
+        }
+
+        // =========================================================
+        // 6. 📅 캘린더 렌더링 & 로직
+        // =========================================================
+        function changeCalMonth(delta) {
+            calCurrentMonth = new Date(calCurrentMonth.getFullYear(), calCurrentMonth.getMonth() + delta, 1);
+            renderCalendarView();
+        }
+
+        function jumpCalendarToToday() {
+            calCurrentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+            calSelectedDateStr = todayStr;
+            renderCalendarView();
+        }
+
+        function renderCalendarView() {
+            const year = calCurrentMonth.getFullYear();
+            const month = calCurrentMonth.getMonth();
+            document.getElementById('cal-month-title').textContent = `${year}년 ${month + 1}월`;
+
+            const gridEl = document.getElementById('cal-days-grid');
+            gridEl.innerHTML = '';
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            for (let i = 0; i < firstDay; i++) {
+                gridEl.appendChild(document.createElement('div'));
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateObj = new Date(year, month, day);
+                const dStr = formatDateStr(dateObj);
+                const dayIdx = dateObj.getDay();
+
+                const isSelected = dStr === calSelectedDateStr;
+                const isToday = dStr === todayStr;
+
+                const dayRoutines = state.routines.filter(r => r.days.includes(dayIdx));
+                const doneIds = state.completions[dStr] || [];
+                const doneCount = dayRoutines.filter(r => doneIds.includes(r.id)).length;
+                const dayEvents = state.calendarEvents[dStr] || [];
+                const diaryEntry = state.diaries[dStr];
+                const hasDiaryText = diaryEntry && ((diaryEntry.title && diaryEntry.title.trim()) || (diaryEntry.content && diaryEntry.content.trim()));
+
+                let dots = [];
+                if (dayEvents.length > 0) {
+                    dots.push('<span class="w-1.5 h-1.5 rounded-full bg-indigo-500 inline-block"></span>');
+                }
+                if (hasDiaryText) {
+                    dots.push('<span class="w-1.5 h-1.5 rounded-full bg-rose-400 inline-block"></span>');
+                }
+                if (dayRoutines.length > 0 && doneCount > 0) {
+                    if (doneCount === dayRoutines.length) {
+                        dots.push('<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>');
+                    } else {
+                        dots.push('<span class="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block"></span>');
+                    }
+                }
+                const dotHtml = dots.length > 0
+                    ? `<div class="flex items-center justify-center space-x-0.5 h-1.5">${dots.join('')}</div>`
+                    : '<div class="h-1.5"><span class="w-1.5 h-1.5 rounded-full bg-transparent inline-block"></span></div>';
+
+                const moodObj = diaryEntry && diaryEntry.mood ? getMoodObj(diaryEntry.mood) : null;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => {
+                    calSelectedDateStr = dStr;
+                    renderCalendarView();
+                };
+
+                let textColor = 'text-slate-700';
+                if (dayIdx === 0) textColor = 'text-rose-500';
+                if (dayIdx === 6) textColor = 'text-blue-500';
+
+                btn.className = `h-14 sm:h-16 rounded-2xl flex flex-col items-center justify-between py-1.5 border transition ${
+                    isSelected
+                        ? 'bg-brand-50 border-brand-500 ring-2 ring-brand-200 font-extrabold'
+                        : isToday
+                            ? 'bg-slate-50 border-slate-300 font-bold'
+                            : 'bg-white border-transparent hover:bg-slate-50'
+                }`;
+
+                btn.innerHTML = `
+                    <span class="text-xs ${textColor}">${day}</span>
+                    <span class="text-sm leading-none h-4 flex items-center justify-center">${moodObj ? moodObj.emoji : ''}</span>
+                    ${dotHtml}
+                `;
+                gridEl.appendChild(btn);
+            }
+
+            renderCalendarSelectedDetail();
+        }
+
+        function renderCalendarSelectedDetail() {
+            const parts = calSelectedDateStr.split('-').map(Number);
+            const dateObj = new Date(parts[0], parts[1] - 1, parts[2]);
+            const dayIdx = dateObj.getDay();
+
+            document.getElementById('cal-selected-date-title').textContent = `${parts[1]}월 ${parts[2]}일 (${DAYS_KR[dayIdx]}요일)`;
+            const datePickerEl = document.getElementById('cal-date-picker-input');
+            if (datePickerEl) datePickerEl.value = calSelectedDateStr;
+
+            // 이날의 일정 & 메모 목록 렌더링
+            const dayEvents = state.calendarEvents[calSelectedDateStr] || [];
+            document.getElementById('cal-event-count').textContent = `${dayEvents.length}개`;
+            const eventsListEl = document.getElementById('cal-events-list');
+            eventsListEl.innerHTML = '';
+
+            if (dayEvents.length === 0) {
+                eventsListEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-3 bg-white/80 rounded-xl border border-dashed border-indigo-200/70">이 날짜에 적힌 일정이나 메모가 없어요.</p>`;
+            } else {
+                dayEvents.forEach(ev => {
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-brand-200/70 shadow-2xs';
+                    row.innerHTML = `
+                        <label class="flex items-center space-x-2 flex-1 min-w-0 cursor-pointer">
+                            <input type="checkbox" ${ev.done ? 'checked' : ''} onchange="toggleCalendarEvent('${calSelectedDateStr}', '${ev.id}')"
+                                class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300 shrink-0">
+                            <span class="text-xs font-semibold truncate ${ev.done ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHtml(ev.text)}</span>
+                        </label>
+                        <button type="button" onclick="deleteCalendarEvent('${calSelectedDateStr}', '${ev.id}')" class="text-slate-300 hover:text-rose-500 p-1 transition shrink-0" title="삭제">
+                            <i class="fa-solid fa-xmark text-xs"></i>
+                        </button>
+                    `;
+                    eventsListEl.appendChild(row);
+                });
+            }
+
+            const diaryEntry = state.diaries[calSelectedDateStr] || {};
+            const currentMood = diaryEntry.mood ? getMoodObj(diaryEntry.mood) : null;
+            document.getElementById('cal-selected-mood-label').textContent = currentMood ? `${currentMood.emoji} ${currentMood.label}` : '미선택';
+
+            const moodPickerEl = document.getElementById('cal-mood-picker');
+            moodPickerEl.innerHTML = '';
+            MOODS.forEach(mObj => {
+                const isSelected = diaryEntry.mood === mObj.id;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.title = mObj.label;
+                btn.onclick = () => setDateMood(calSelectedDateStr, mObj.id, 'calendar');
+                btn.className = `py-1.5 rounded-xl flex flex-col items-center justify-center transition ${
+                    isSelected ? 'bg-white shadow-xs ring-2 ring-brand-400' : 'hover:bg-white/80 opacity-70 hover:opacity-100'
+                }`;
+                btn.innerHTML = `<span class="text-base leading-none">${mObj.emoji}</span>`;
+                moodPickerEl.appendChild(btn);
+            });
+
+            // 통합 일기장 입력란 동기화
+            const titleInputEl = document.getElementById('diary-title-input');
+            const contentInputEl = document.getElementById('diary-content-input');
+            if (titleInputEl) titleInputEl.value = diaryEntry.title || '';
+            if (contentInputEl) contentInputEl.value = diaryEntry.content || '';
+
+            renderDiaryHistoryList();
+
+            const dayRoutines = state.routines.filter(r => r.days.includes(dayIdx));
+            const doneIds = state.completions[calSelectedDateStr] || [];
+            const doneCount = dayRoutines.filter(r => doneIds.includes(r.id)).length;
+            const percent = dayRoutines.length === 0 ? 0 : Math.round((doneCount / dayRoutines.length) * 100);
+            document.getElementById('cal-day-percent').textContent = `${percent}%`;
+
+            const routinesEl = document.getElementById('cal-day-routines');
+            routinesEl.innerHTML = '';
+            if (dayRoutines.length === 0) {
+                routinesEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-4 bg-slate-50 rounded-xl">이 요일에 예정된 루틴이 없습니다.</p>`;
+            } else {
+                dayRoutines.forEach(r => {
+                    const isDone = doneIds.includes(r.id);
+                    const row = document.createElement('label');
+                    row.className = 'flex items-center space-x-2.5 p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100/80 cursor-pointer transition';
+                    row.innerHTML = `
+                        <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleCompletion('${calSelectedDateStr}', '${r.id}', 'calendar')"
+                            class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300">
+                        <span class="text-xs font-semibold flex-1 ${isDone ? 'line-through text-slate-400' : 'text-slate-700'}">${escapeHtml(r.title)}</span>
+                    `;
+                    routinesEl.appendChild(row);
+                });
+            }
+        }
+
+        function addCalendarEvent(event) {
+            event.preventDefault();
+            const input = document.getElementById('cal-event-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            if (!state.calendarEvents[calSelectedDateStr]) {
+                state.calendarEvents[calSelectedDateStr] = [];
+            }
+            state.calendarEvents[calSelectedDateStr].push({
+                id: 'ev_' + Date.now(),
+                text,
+                done: false
+            });
+            input.value = '';
+            saveData();
+            renderCalendarView();
+            showToast('캘린더에 일정이 추가되었습니다!');
+        }
+
+        function toggleCalendarEvent(dateStr, eventId) {
+            const list = state.calendarEvents[dateStr];
+            if (!list) return;
+            const item = list.find(e => e.id === eventId);
+            if (item) {
+                item.done = !item.done;
+                saveData();
+                renderCalendarView();
+            }
+        }
+
+        function deleteCalendarEvent(dateStr, eventId) {
+            if (!state.calendarEvents[dateStr]) return;
+            state.calendarEvents[dateStr] = state.calendarEvents[dateStr].filter(e => e.id !== eventId);
+            if (state.calendarEvents[dateStr].length === 0) {
+                delete state.calendarEvents[dateStr];
+            }
+            saveData();
+            renderCalendarView();
+            showToast('일정이 삭제되었습니다.');
+        }
+
+        // =========================================================
+        // 7. 📔 일기 모아보기 및 삭제 로직 (캘린더 통합)
+        // =========================================================
+        function renderDiaryHistoryList() {
+            const listEl = document.getElementById('diary-history-list');
+            if (!listEl) return;
+            const dates = Object.keys(state.diaries).sort((a, b) => b.localeCompare(a));
+            document.getElementById('diary-total-count').textContent = `${dates.length}편`;
+
+            listEl.innerHTML = '';
+            if (dates.length === 0) {
+                listEl.innerHTML = `<p class="col-span-full text-xs text-slate-400 text-center py-6 bg-slate-50/70 rounded-2xl border border-dashed border-slate-200">아직 기록된 일기가 없습니다. 우측에서 오늘의 일기를 써보세요!</p>`;
+                return;
+            }
+
+            dates.forEach(dStr => {
+                const item = state.diaries[dStr];
+                const isSelected = dStr === calSelectedDateStr;
+                const mObj = item.mood ? getMoodObj(item.mood) : null;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => {
+                    calSelectedDateStr = dStr;
+                    const parts = dStr.split('-').map(Number);
+                    if (parts.length === 3) {
+                        calCurrentMonth = new Date(parts[0], parts[1] - 1, 1);
+                    }
+                    renderCalendarView();
+                };
+                btn.className = `w-full text-left p-3 rounded-2xl border transition ${
+                    isSelected ? 'bg-brand-50/80 border-brand-300 shadow-2xs' : 'bg-white border-slate-100 hover:bg-slate-50'
+                }`;
+                btn.innerHTML = `
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[11px] font-bold text-slate-500">${dStr}</span>
+                        <span class="text-sm leading-none">${mObj ? mObj.emoji : ''}</span>
+                    </div>
+                    <div class="text-xs font-extrabold text-slate-800 truncate">
+                        ${escapeHtml((item.title && item.title.trim()) || (mObj ? `${mObj.label} 기록` : '제목 없는 일기'))}
+                    </div>
+                    <div class="text-[11px] text-slate-400 truncate mt-0.5">
+                        ${escapeHtml((item.content && item.content.trim()) || '본문 없음')}
+                    </div>
+                `;
+                listEl.appendChild(btn);
+            });
+        }
+
+        function confirmDeleteCurrentDiary() {
+            if (!state.diaries[calSelectedDateStr]) {
+                showToast('삭제할 일기 내용이 없습니다.', 'error');
+                return;
+            }
+            openConfirmModal('일기 삭제', `${calSelectedDateStr} 날짜의 일기와 기분 기록을 삭제할까요?`, () => {
+                delete state.diaries[calSelectedDateStr];
+                saveData();
+                renderCalendarView();
+                showToast('일기가 삭제되었습니다.');
+            });
+        }
+
+        // =========================================================
+        // 8. 🎯 버킷 & 컬처 보드 렌더링 & 로직
+        // =========================================================
+        function addCultureItem(event, category) {
+            event.preventDefault();
+            if (category === 'bucket') {
+                const input = document.getElementById('input-bucket');
+                const title = input.value.trim();
+                if (!title) return;
+                state.culture.bucket.unshift({ id: 'b_' + Date.now(), title, done: false });
+                input.value = '';
+            } else if (category === 'books') {
+                const titleInput = document.getElementById('input-books-title');
+                const authorInput = document.getElementById('input-books-author');
+                const title = titleInput.value.trim();
+                const author = authorInput.value.trim();
+                if (!title) return;
+                state.culture.books.unshift({ id: 'bk_' + Date.now(), title, author, done: false });
+                titleInput.value = '';
+                authorInput.value = '';
+            } else if (category === 'movies') {
+                const input = document.getElementById('input-movies');
+                const title = input.value.trim();
+                if (!title) return;
+                state.culture.movies.unshift({ id: 'mv_' + Date.now(), title, done: false });
+                input.value = '';
+            }
+            saveData();
+            renderCultureView();
+            showToast('목록에 추가되었습니다!');
+        }
+
+        function toggleCultureItem(category, id) {
+            const list = state.culture[category];
+            if (!list) return;
+            const item = list.find(i => i.id === id);
+            if (item) {
+                item.done = !item.done;
+                saveData();
+                renderCultureView();
+            }
+        }
+
+        function deleteCultureItem(category, id) {
+            if (!state.culture[category]) return;
+            state.culture[category] = state.culture[category].filter(i => i.id !== id);
+            saveData();
+            renderCultureView();
+            showToast('항목이 삭제되었습니다.');
+        }
+
+        function renderCultureView() {
+            const bucket = state.culture.bucket;
+            const books = state.culture.books;
+            const movies = state.culture.movies;
+
+            const bDone = bucket.filter(i => i.done).length;
+            const bkDone = books.filter(i => i.done).length;
+            const mvDone = movies.filter(i => i.done).length;
+
+            const totalAll = bucket.length + books.length + movies.length;
+            const totalDone = bDone + bkDone + mvDone;
+
+            document.getElementById('culture-total-badge').textContent = `전체 달성 ${totalDone} / ${totalAll}개`;
+            document.getElementById('count-bucket').textContent = `${bDone}/${bucket.length}`;
+            document.getElementById('count-books').textContent = `${bkDone}/${books.length}`;
+            document.getElementById('count-movies').textContent = `${mvDone}/${movies.length}`;
+
+            // 1) 버킷리스트 렌더링
+            const bucketEl = document.getElementById('list-bucket');
+            bucketEl.innerHTML = '';
+            if (bucket.length === 0) {
+                bucketEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-8 bg-slate-50/70 rounded-2xl border border-dashed border-slate-200">버킷리스트를 추가해보세요 ✨</p>`;
+            } else {
+                bucket.forEach(item => {
+                    const row = document.createElement('div');
+                    row.className = `flex items-center justify-between gap-2 p-3 rounded-2xl border transition ${
+                        item.done ? 'bg-slate-50 border-slate-200/70' : 'bg-white border-slate-200 hover:border-brand-300'
+                    }`;
+                    row.innerHTML = `
+                        <label class="flex items-center space-x-2.5 flex-1 min-w-0 cursor-pointer">
+                            <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleCultureItem('bucket', '${item.id}')"
+                                class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300 shrink-0">
+                            <span class="text-sm font-semibold truncate ${item.done ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHtml(item.title)}</span>
+                        </label>
+                        <button onclick="deleteCultureItem('bucket', '${item.id}')" class="text-slate-300 hover:text-rose-500 p-1 transition shrink-0">
+                            <i class="fa-solid fa-xmark text-xs"></i>
+                        </button>
+                    `;
+                    bucketEl.appendChild(row);
+                });
+            }
+
+            // 2) 읽을 책 렌더링 (독후감 버튼 및 연동 뱃지 포함)
+            const booksEl = document.getElementById('list-books');
+            booksEl.innerHTML = '';
+            if (books.length === 0) {
+                booksEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-8 bg-slate-50/70 rounded-2xl border border-dashed border-slate-200">읽고 싶은 책을 등록해보세요 📚</p>`;
+            } else {
+                books.forEach(book => {
+                    const linkedReport = findReportForBook(book);
+                    const hasReview = linkedReport && ((linkedReport.review && linkedReport.review.trim()) || (linkedReport.quote && linkedReport.quote.trim()));
+
+                    const row = document.createElement('div');
+                    row.className = `flex items-center justify-between gap-2 p-3 rounded-2xl border transition ${
+                        book.done ? 'bg-slate-50 border-slate-200/70' : 'bg-white border-slate-200 hover:border-brand-300'
+                    }`;
+                    row.innerHTML = `
+                        <label class="flex items-start space-x-2.5 flex-1 min-w-0 cursor-pointer">
+                            <input type="checkbox" ${book.done ? 'checked' : ''} onchange="toggleCultureItem('books', '${book.id}')"
+                                class="w-4 h-4 mt-0.5 rounded text-brand-600 focus:ring-brand-500 border-slate-300 shrink-0">
+                            <div class="min-w-0 flex-1">
+                                <div class="text-sm font-bold truncate ${book.done ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHtml(book.title)}</div>
+                                <div class="flex items-center flex-wrap gap-1.5 mt-0.5">
+                                    ${book.author ? `<span class="text-[11px] text-slate-400 truncate">${escapeHtml(book.author)}</span>` : ''}
+                                    ${hasReview ? `<span class="text-[10px] font-bold text-brand-700 bg-brand-100/80 px-1.5 py-0.5 rounded">독후감 완료</span>` : ''}
+                                </div>
+                            </div>
+                        </label>
+                        <div class="flex items-center space-x-1 shrink-0">
+                            <button type="button" onclick="openBookReportFromBook('${book.id}')"
+                                class="px-2 py-1 rounded-lg text-[11px] font-bold transition ${
+                                    hasReview
+                                        ? 'bg-brand-100 text-brand-800 hover:bg-brand-200'
+                                        : 'bg-brand-50 text-brand-700 hover:bg-brand-100 border border-brand-200'
+                                }">
+                                📖 독후감
+                            </button>
+                            <button onclick="deleteCultureItem('books', '${book.id}')" class="text-slate-300 hover:text-rose-500 p-1 transition">
+                                <i class="fa-solid fa-xmark text-xs"></i>
+                            </button>
+                        </div>
+                    `;
+                    booksEl.appendChild(row);
+                });
+            }
+
+            // 3) 볼 영화 렌더링
+            const moviesEl = document.getElementById('list-movies');
+            moviesEl.innerHTML = '';
+            if (movies.length === 0) {
+                moviesEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-8 bg-slate-50/70 rounded-2xl border border-dashed border-slate-200">보고 싶은 영화를 추가해보세요 🎬</p>`;
+            } else {
+                movies.forEach(movie => {
+                    const row = document.createElement('div');
+                    row.className = `flex items-center justify-between gap-2 p-3 rounded-2xl border transition ${
+                        movie.done ? 'bg-slate-50 border-slate-200/70' : 'bg-white border-slate-200 hover:border-brand-300'
+                    }`;
+                    row.innerHTML = `
+                        <label class="flex items-center space-x-2.5 flex-1 min-w-0 cursor-pointer">
+                            <input type="checkbox" ${movie.done ? 'checked' : ''} onchange="toggleCultureItem('movies', '${movie.id}')"
+                                class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300 shrink-0">
+                            <span class="text-sm font-semibold truncate ${movie.done ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHtml(movie.title)}</span>
+                        </label>
+                        <button onclick="deleteCultureItem('movies', '${movie.id}')" class="text-slate-300 hover:text-rose-500 p-1 transition shrink-0">
+                            <i class="fa-solid fa-xmark text-xs"></i>
+                        </button>
+                    `;
+                    moviesEl.appendChild(row);
+                });
+            }
+        }
+
+        // =========================================================
+        // 9. 📖 독후감 섹션 렌더링 & 읽을 책 자동 연동 로직
+        // =========================================================
+        function findReportForBook(book) {
+            if (!book) return null;
+            return state.bookReports.find(r =>
+                (r.bookId && r.bookId === book.id) ||
+                (r.title && book.title && r.title.trim().toLowerCase() === book.title.trim().toLowerCase())
+            ) || null;
+        }
+
+        function openBookReportFromBook(bookId) {
+            const book = state.culture.books.find(b => b.id === bookId);
+            if (!book) return;
+
+            let existingReport = findReportForBook(book);
+            if (existingReport) {
+                if (!existingReport.bookId) existingReport.bookId = book.id;
+                state.activeBookReportId = existingReport.id;
+            } else {
+                const newId = 'br_' + Date.now();
+                state.bookReports.unshift({
+                    id: newId,
+                    bookId: book.id,
+                    title: book.title || '',
+                    author: book.author || '',
+                    date: todayStr,
+                    rating: 5,
+                    quote: '',
+                    review: '',
+                    updatedAt: new Date().toLocaleString('ko-KR')
+                });
+                state.activeBookReportId = newId;
+                showToast(`'${book.title}' 독후감을 새로 열었습니다!`);
+            }
+
+            if (!book.done) {
+                book.done = true;
+            }
+
+            bookReportSearchQuery = '';
+            const searchEl = document.getElementById('bookreport-search-input');
+            if (searchEl) searchEl.value = '';
+
+            saveData();
+            if (currentTab !== 'culture') {
+                switchTab('culture');
+            } else {
+                renderCultureView();
+                renderBookReportsView();
+            }
+            setTimeout(() => {
+                scrollToBookReportSection();
+                const reviewEl = document.getElementById('br-review-input');
+                if (reviewEl) reviewEl.focus({ preventScroll: true });
+            }, 80);
+        }
+
+        function createNewBookReport(silent = false) {
+            const newId = 'br_' + Date.now();
+            state.bookReports.unshift({
+                id: newId,
+                bookId: null,
+                title: '',
+                author: '',
+                date: todayStr,
+                rating: 5,
+                quote: '',
+                review: '',
+                updatedAt: new Date().toLocaleString('ko-KR')
+            });
+            state.activeBookReportId = newId;
+            bookReportSearchQuery = '';
+            const searchEl = document.getElementById('bookreport-search-input');
+            if (searchEl) searchEl.value = '';
+
+            saveData();
+            if (currentTab === 'culture') renderBookReportsView();
+            if (!silent) showToast('새 독후감 양식이 열렸습니다.');
+        }
+
+        function saveBookReportManual() {
+            const active = state.bookReports.find(r => r.id === state.activeBookReportId);
+            if (active && active.title.trim()) {
+                const matchedBook = state.culture.books.find(b =>
+                    (active.bookId && b.id === active.bookId) ||
+                    (b.title && b.title.trim().toLowerCase() === active.title.trim().toLowerCase())
+                );
+                if (matchedBook) {
+                    active.bookId = matchedBook.id;
+                    matchedBook.done = true;
+                }
+            }
+            saveData();
+            renderCultureView();
+            renderBookReportsView();
+            showToast('독후감이 저장되었습니다!');
+        }
+
+        function setBookReportRating(ratingVal) {
+            const active = state.bookReports.find(r => r.id === state.activeBookReportId);
+            if (!active) return;
+            active.rating = ratingVal;
+            active.updatedAt = new Date().toLocaleString('ko-KR');
+            saveData();
+            renderBookReportsView();
+        }
+
+        function renderBookReportsView() {
+            document.getElementById('bookreport-total-count').textContent = `${state.bookReports.length}편`;
+
+            const listEl = document.getElementById('bookreport-sidebar-list');
+            const emptyPane = document.getElementById('bookreport-empty-pane');
+            const editorPane = document.getElementById('bookreport-editor-pane');
+
+            listEl.innerHTML = '';
+
+            // 독후감이 0편일 때는 빈 안내 화면 표시
+            if (state.bookReports.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">작성된 독후감이 없습니다.</p>`;
+                emptyPane.classList.remove('hidden');
+                emptyPane.classList.add('flex');
+                editorPane.classList.add('hidden');
+                editorPane.classList.remove('flex');
+                return;
+            }
+
+            emptyPane.classList.add('hidden');
+            emptyPane.classList.remove('flex');
+            editorPane.classList.remove('hidden');
+            editorPane.classList.add('flex');
+
+            if (!state.bookReports.some(r => r.id === state.activeBookReportId)) {
+                state.activeBookReportId = state.bookReports[0].id;
+            }
+
+            const query = bookReportSearchQuery.trim().toLowerCase();
+            const filtered = query
+                ? state.bookReports.filter(r =>
+                    (r.title && r.title.toLowerCase().includes(query)) ||
+                    (r.author && r.author.toLowerCase().includes(query)) ||
+                    (r.review && r.review.toLowerCase().includes(query)) ||
+                    (r.quote && r.quote.toLowerCase().includes(query))
+                  )
+                : state.bookReports;
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">검색된 독후감이 없습니다.</p>`;
+            } else {
+                filtered.forEach(report => {
+                    const isActive = report.id === state.activeBookReportId;
+                    const ratingNum = report.rating || 5;
+                    const starsHtml = '★'.repeat(ratingNum) + '<span class="text-slate-300">' + '★'.repeat(5 - ratingNum) + '</span>';
+
+                    const item = document.createElement('button');
+                    item.type = 'button';
+                    item.onclick = () => {
+                        state.activeBookReportId = report.id;
+                        saveData();
+                        renderBookReportsView();
+                    };
+                    item.className = `w-full text-left p-3.5 rounded-2xl border transition ${
+                        isActive
+                            ? 'bg-brand-50/80 border-brand-300 shadow-2xs'
+                            : 'bg-white border-slate-100 hover:bg-slate-50'
+                    }`;
+                    item.innerHTML = `
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="text-xs font-bold text-amber-500 tracking-tight">${starsHtml}</span>
+                            <span class="text-[11px] font-medium text-slate-400">${escapeHtml(report.date || '')}</span>
+                        </div>
+                        <div class="text-sm font-extrabold truncate ${isActive ? 'text-brand-900' : 'text-slate-800'}">
+                            ${escapeHtml((report.title && report.title.trim()) || '제목 없는 책')}
+                        </div>
+                        <div class="text-xs text-slate-500 truncate mt-0.5">
+                            ${escapeHtml((report.author && report.author.trim()) ? `${report.author} 지음` : '저자 미입력')}
+                        </div>
+                    `;
+                    listEl.appendChild(item);
+                });
+            }
+
+            const active = state.bookReports.find(r => r.id === state.activeBookReportId);
+            if (!active) return;
+
+            document.getElementById('br-title-input').value = active.title || '';
+            document.getElementById('br-author-input').value = active.author || '';
+            document.getElementById('br-date-input').value = active.date || todayStr;
+            document.getElementById('br-quote-input').value = active.quote || '';
+            document.getElementById('br-review-input').value = active.review || '';
+
+            const linkedBadge = document.getElementById('bookreport-linked-badge');
+            const isLinkedToBook = state.culture.books.some(b =>
+                (active.bookId && b.id === active.bookId) ||
+                (active.title && b.title && b.title.trim().toLowerCase() === active.title.trim().toLowerCase())
+            );
+            if (isLinkedToBook) linkedBadge.classList.remove('hidden');
+            else linkedBadge.classList.add('hidden');
+
+            const currentRating = active.rating || 5;
+            document.getElementById('br-rating-label').textContent = `${currentRating}점 / 5점`;
+            const starPicker = document.getElementById('br-star-picker');
+            starPicker.innerHTML = '';
+            for (let s = 1; s <= 5; s++) {
+                const sBtn = document.createElement('button');
+                sBtn.type = 'button';
+                sBtn.onclick = () => setBookReportRating(s);
+                sBtn.className = `text-2xl transition transform hover:scale-110 focus:outline-none ${
+                    s <= currentRating ? 'text-amber-400' : 'text-slate-200 hover:text-amber-200'
+                }`;
+                sBtn.innerHTML = '<i class="fa-solid fa-star"></i>';
+                starPicker.appendChild(sBtn);
+            }
+        }
+
+        function confirmDeleteCurrentBookReport() {
+            const active = state.bookReports.find(r => r.id === state.activeBookReportId);
+            if (!active) return;
+
+            openConfirmModal('독후감 삭제', `'${active.title || '제목 없는 책'}'의 독후감을 삭제할까요?`, () => {
+                state.bookReports = state.bookReports.filter(r => r.id !== state.activeBookReportId);
+                state.activeBookReportId = state.bookReports[0] ? state.bookReports[0].id : null;
+                saveData();
+                renderBookReportsView();
+                showToast('독후감이 삭제되었습니다.');
+            });
+        }
+
+        // =========================================================
+        // 10. 📝 메모장 렌더링 & 로직
+        // =========================================================
+        function renderMemosView() {
+            const listEl = document.getElementById('memo-sidebar-list');
+            const emptyPane = document.getElementById('memo-empty-pane');
+            const editorPane = document.getElementById('memo-editor-pane');
+
+            listEl.innerHTML = '';
+
+            if (state.memos.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">작성된 메모가 없습니다.</p>`;
+                emptyPane.classList.remove('hidden');
+                emptyPane.classList.add('flex');
+                editorPane.classList.add('hidden');
+                editorPane.classList.remove('flex');
+                return;
+            }
+
+            emptyPane.classList.add('hidden');
+            emptyPane.classList.remove('flex');
+            editorPane.classList.remove('hidden');
+            editorPane.classList.add('flex');
+
+            if (!state.memos.some(m => m.id === state.activeMemoId)) {
+                state.activeMemoId = state.memos[0].id;
+            }
+
+            const query = memoSearchQuery.trim().toLowerCase();
+            const filteredMemos = query
+                ? state.memos.filter(m =>
+                    (m.title && m.title.toLowerCase().includes(query)) ||
+                    (m.content && m.content.toLowerCase().includes(query))
+                  )
+                : state.memos;
+
+            if (filteredMemos.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">검색 결과가 없습니다.</p>`;
+            } else {
+                filteredMemos.forEach(memo => {
+                    const isActive = memo.id === state.activeMemoId;
+                    const item = document.createElement('button');
+                    item.onclick = () => {
+                        state.activeMemoId = memo.id;
+                        saveData();
+                        renderMemosView();
+                    };
+                    item.className = `w-full text-left p-3.5 rounded-2xl transition border ${
+                        isActive
+                            ? 'bg-brand-50 border-brand-300 shadow-2xs'
+                            : 'bg-white border-slate-100 hover:bg-slate-50'
+                    }`;
+                    item.innerHTML = `
+                        <div class="text-sm font-bold truncate ${isActive ? 'text-brand-900' : 'text-slate-800'}">
+                            ${escapeHtml((memo.title && memo.title.trim()) || '제목 없는 메모')}
+                        </div>
+                        <div class="text-xs text-slate-400 truncate mt-1">
+                            ${escapeHtml((memo.content && memo.content.trim()) || '내용 없음')}
+                        </div>
+                    `;
+                    listEl.appendChild(item);
+                });
+            }
+
+            const activeMemo = state.memos.find(m => m.id === state.activeMemoId);
+            if (activeMemo) {
+                document.getElementById('memo-editor-title').value = activeMemo.title || '';
+                document.getElementById('memo-editor-content').value = activeMemo.content || '';
+                document.getElementById('memo-editor-updated').textContent = `작성일: ${activeMemo.createdAt || activeMemo.updatedAt}`;
+            }
+        }
+
+        function createNewMemo(silent = false) {
+            const newId = 'memo_' + Date.now();
+            const nowText = new Date().toLocaleString('ko-KR');
+            state.memos.unshift({
+                id: newId,
+                title: '',
+                content: '',
+                createdAt: nowText,
+                updatedAt: nowText
+            });
+            state.activeMemoId = newId;
+            memoSearchQuery = '';
+            const searchEl = document.getElementById('memo-search-input');
+            if (searchEl) searchEl.value = '';
+            saveData();
+            if (currentTab === 'memos') renderMemosView();
+            if (!silent) showToast('새 메모가 생성되었습니다.');
+        }
+
+        function confirmDeleteCurrentMemo() {
+            const activeMemo = state.memos.find(m => m.id === state.activeMemoId);
+            if (!activeMemo) return;
+
+            openConfirmModal('메모 삭제', '현재 작성 중인 메모를 삭제할까요?', () => {
+                state.memos = state.memos.filter(m => m.id !== state.activeMemoId);
+                state.activeMemoId = state.memos[0] ? state.memos[0].id : null;
+                saveData();
+                renderMemosView();
+                showToast('메모가 삭제되었습니다.');
+            });
+        }
+
+        // =========================================================
+        // 11. 데이터 백업 / 복원 / 전체 초기화 기능
+        // =========================================================
+        function openInstallModal() {
+            const modal = document.getElementById('install-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeInstallModal() {
+            const modal = document.getElementById('install-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openDataModal() {
+            const modal = document.getElementById('data-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeDataModal() {
+            const modal = document.getElementById('data-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function exportDataBackup() {
+            try {
+                const jsonStr = JSON.stringify(state, null, 2);
+                const blob = new Blob([jsonStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `my_planner_backup_${todayStr}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('백업 파일(JSON)이 다운로드되었습니다!');
+            } catch (err) {
+                console.error(err);
+                showToast('백업 파일 생성 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        function importDataBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed || typeof parsed !== 'object') throw new Error('Invalid format');
+
+                    state = {
+                        darkMode: Boolean(parsed.darkMode),
+                        themeColor: THEME_COLORS[parsed.themeColor] ? parsed.themeColor : 'black',
+                        routines: Array.isArray(parsed.routines) ? parsed.routines : [],
+                        completions: parsed.completions || {},
+                        calendarEvents: parsed.calendarEvents || {},
+                        diaries: parsed.diaries || {},
+                        bookReports: Array.isArray(parsed.bookReports) ? parsed.bookReports : [],
+                        activeBookReportId: parsed.activeBookReportId || null,
+                        culture: {
+                            bucket: (parsed.culture && Array.isArray(parsed.culture.bucket)) ? parsed.culture.bucket : [],
+                            books: (parsed.culture && Array.isArray(parsed.culture.books)) ? parsed.culture.books : [],
+                            movies: (parsed.culture && Array.isArray(parsed.culture.movies)) ? parsed.culture.movies : []
+                        },
+                        memos: Array.isArray(parsed.memos) ? parsed.memos : [],
+                        activeMemoId: parsed.activeMemoId || null
+                    };
+                    applyThemeColor(state.themeColor);
+                    applyDarkMode(state.darkMode);
+                    saveData();
+                    closeDataModal();
+                    switchTab(currentTab);
+                    showToast('백업 데이터가 성공적으로 복원되었습니다!');
+                } catch (err) {
+                    console.error(err);
+                    showToast('올바른 백업 JSON 파일이 아닙니다.', 'error');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function askResetAllData() {
+            closeDataModal();
+            openConfirmModal(
+                '전체 데이터 초기화',
+                '저장된 모든 루틴, 캘린더 체크, 일기, 버킷리스트, 독후감, 메모가 영구적으로 삭제되고 빈 상태로 돌아갑니다. 계속할까요?',
+                () => {
+                    const keepDark = state.darkMode;
+                    const keepTheme = state.themeColor;
+                    state = createEmptyState();
+                    state.darkMode = keepDark;
+                    state.themeColor = keepTheme;
+                    applyThemeColor(keepTheme);
+                    applyDarkMode(keepDark);
+                    saveData();
+                    switchTab('home');
+                    showToast('모든 데이터가 깨끗하게 초기화되었습니다.');
+                }
+            );
+        }
+
+        // =========================================================
+        // 12. 입력 이벤트 바인딩 & 유틸리티
+        // =========================================================
+        function setupListeners() {
+            // 루틴 등록 폼
+            document.getElementById('routine-create-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const input = document.getElementById('new-routine-title');
+                const title = input.value.trim();
+                if (!title) return;
+
+                const checkedDays = Array.from(document.querySelectorAll('#routine-day-checkboxes input:checked')).map(cb => Number(cb.value));
+                if (checkedDays.length === 0) {
+                    showToast('최소 1개 이상의 요일을 선택해주세요.', 'error');
+                    return;
+                }
+
+                state.routines.push({
+                    id: 'r_' + Date.now(),
+                    title,
+                    days: checkedDays
+                });
+
+                input.value = '';
+                saveData();
+                renderRoutinesView();
+                showToast('새 루틴이 등록되었습니다!');
+            });
+
+            // 캘린더 빠른 날짜 이동 & 일기 제목/내용 실시간 자동 저장
+            document.getElementById('cal-date-picker-input').addEventListener('change', (e) => {
+                if (e.target.value) {
+                    calSelectedDateStr = e.target.value;
+                    const parts = calSelectedDateStr.split('-').map(Number);
+                    if (parts.length === 3) {
+                        calCurrentMonth = new Date(parts[0], parts[1] - 1, 1);
+                    }
+                    renderCalendarView();
+                }
+            });
+
+            const syncDiaryEditor = () => {
+                const titleVal = document.getElementById('diary-title-input').value;
+                const contentVal = document.getElementById('diary-content-input').value;
+                const existingMood = (state.diaries[calSelectedDateStr] && state.diaries[calSelectedDateStr].mood) || null;
+
+                if (!existingMood && !titleVal.trim() && !contentVal.trim()) {
+                    delete state.diaries[calSelectedDateStr];
+                } else {
+                    state.diaries[calSelectedDateStr] = {
+                        mood: existingMood,
+                        title: titleVal,
+                        content: contentVal,
+                        updatedAt: new Date().toLocaleString('ko-KR')
+                    };
+                }
+
+                saveData();
+                renderDiaryHistoryList();
+            };
+
+            document.getElementById('diary-title-input').addEventListener('input', syncDiaryEditor);
+            document.getElementById('diary-content-input').addEventListener('input', syncDiaryEditor);
+
+            // 독후감 검색 및 실시간 자동 저장 + 읽을 책 자동 연동
+            document.getElementById('bookreport-search-input').addEventListener('input', (e) => {
+                bookReportSearchQuery = e.target.value;
+                renderBookReportsView();
+            });
+
+            const syncBookReportEditor = () => {
+                const active = state.bookReports.find(r => r.id === state.activeBookReportId);
+                if (!active) return;
+
+                active.title = document.getElementById('br-title-input').value;
+                active.author = document.getElementById('br-author-input').value;
+                active.date = document.getElementById('br-date-input').value || todayStr;
+                active.quote = document.getElementById('br-quote-input').value;
+                active.review = document.getElementById('br-review-input').value;
+                active.updatedAt = new Date().toLocaleString('ko-KR');
+
+                if (active.title.trim()) {
+                    const matchedBook = state.culture.books.find(b =>
+                        (active.bookId && b.id === active.bookId) ||
+                        (b.title && b.title.trim().toLowerCase() === active.title.trim().toLowerCase())
+                    );
+                    if (matchedBook) {
+                        active.bookId = matchedBook.id;
+                        if (active.review.trim() || active.quote.trim()) {
+                            matchedBook.done = true;
+                        }
+                    }
+                }
+
+                saveData();
+                renderCultureView();
+                renderBookReportsView();
+            };
+
+            document.getElementById('br-title-input').addEventListener('input', syncBookReportEditor);
+            document.getElementById('br-author-input').addEventListener('input', syncBookReportEditor);
+            document.getElementById('br-date-input').addEventListener('change', syncBookReportEditor);
+            document.getElementById('br-quote-input').addEventListener('input', syncBookReportEditor);
+            document.getElementById('br-review-input').addEventListener('input', syncBookReportEditor);
+
+            // 메모 검색 및 실시간 자동 저장
+            document.getElementById('memo-search-input').addEventListener('input', (e) => {
+                memoSearchQuery = e.target.value;
+                renderMemosView();
+            });
+
+            const syncMemoEditor = () => {
+                const active = state.memos.find(m => m.id === state.activeMemoId);
+                if (!active) return;
+
+                active.title = document.getElementById('memo-editor-title').value;
+                active.content = document.getElementById('memo-editor-content').value;
+                active.updatedAt = new Date().toLocaleString('ko-KR');
+
+                saveData();
+                renderMemosView();
+            };
+
+            document.getElementById('memo-editor-title').addEventListener('input', syncMemoEditor);
+            document.getElementById('memo-editor-content').addEventListener('input', syncMemoEditor);
+        }
+
+        // 커스텀 확인 모달
+        let modalConfirmHandler = null;
+        function openConfirmModal(title, desc, onConfirm) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-desc').textContent = desc;
+            modalConfirmHandler = onConfirm;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            modalConfirmHandler = null;
+        }
+
+        document.getElementById('modal-confirm-action').addEventListener('click', () => {
+            if (modalConfirmHandler) modalConfirmHandler();
+            closeConfirmModal();
+        });
+
+        // 토스트 알림
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const bg = type === 'error' ? 'bg-rose-600' : 'bg-slate-800';
+            el.className = `${bg} text-white px-4 py-2.5 rounded-2xl shadow-lg text-sm font-semibold flex items-center space-x-2 transition-all duration-300 opacity-0 translate-y-2`;
+            el.innerHTML = `<span>${msg}</span>`;
+            container.appendChild(el);
+
+            requestAnimationFrame(() => el.classList.remove('opacity-0', 'translate-y-2'));
+            setTimeout(() => {
+                el.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => el.remove(), 300);
+            }, 2200);
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        window.onload = function () {
+            loadData();
+            initPwaSupport();
+            setupListeners();
+            switchTab('home');
+        };
+    </script>
+</body>
+</html>
